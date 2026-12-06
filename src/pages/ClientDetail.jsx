@@ -69,14 +69,22 @@ export default function ClientDetail() {
   const [formOpen, setFormOpen] = useState(false);
 
   const loadCore = useCallback(async () => {
-    const [c, s, w] = await Promise.all([
+    const [c, s, w, records] = await Promise.all([
       api.entities.Client.get(id),
       api.entities.Shift.filter({ client_id: id }),
       api.entities.User.list(),
+      api.entities.Worker.list().catch(() => []),
     ]);
     setClient(c);
     setShifts(s);
-    setWorkers(w.filter((u) => u.role !== "admin"));
+    // Same worker list as the admin roster: people with a login, plus worker
+    // records added in Workers (they may not have signed up yet).
+    const withLogin = w.filter((u) => u.role !== "admin");
+    const loginEmails = new Set(withLogin.map((u) => (u.email || "").toLowerCase()).filter(Boolean));
+    const recordsOnly = records
+      .filter((r) => !r.email || !loginEmails.has(r.email.toLowerCase()))
+      .map((r) => ({ ...r, role: "worker", worker_source: "profile" }));
+    setWorkers([...withLogin.map((u) => ({ ...u, worker_source: "user" })), ...recordsOnly]);
   }, [id]);
 
   usePageRefresh(loadCore);
