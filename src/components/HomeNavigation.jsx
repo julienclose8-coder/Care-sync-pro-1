@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 
 export default function HomeNavigation() {
   const { pathname } = useLocation();
-  if (pathname === '/' || matchPath('/clients/:id', pathname)) return null;
+  if (pathname === '/' || matchPath('/clients/:id', pathname) || matchPath('/clients/:id/:section', pathname)) return null;
   return (
     <nav aria-label="Home navigation" className="safe-area-top sticky top-0 z-30 flex h-14 items-center border-b bg-background px-4">
       <Button asChild variant="ghost" size="sm">

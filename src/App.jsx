@@ -64,6 +64,7 @@ const AuthenticatedApp = () => {
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route path="/" element={<Home />} />
         <Route path="/clients/:id" element={<ClientDetail />} />
+        <Route path="/clients/:id/:section" element={<ClientDetail />} />
         <Route path="/timesheet" element={<WorkerTimesheet />} />
         <Route path="/policies" element={<PolicyDocuments />} />
         <Route path="/storage" element={<Storage />} />

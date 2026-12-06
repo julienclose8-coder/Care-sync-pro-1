@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { api } from '@/api/client';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Pencil, Phone, Mail, MapPin, CalendarDays, HeartPulse, Sparkles, ShieldAlert, UserRound } from "lucide-react";
+import { ArrowLeft, Pencil, Phone, Mail, MapPin, CalendarDays, HeartPulse, Sparkles, ShieldAlert, UserRound, ClipboardCheck, GraduationCap, Home, Target, NotebookPen, Receipt, CalendarClock, UsersRound, ChevronRight } from "lucide-react";
 import ClientForm from "@/components/clients/ClientForm";
 import GoalsCard from "@/components/clients/GoalsCard";
 import HomeSafetyCard from "@/components/clients/HomeSafetyCard";
@@ -61,8 +61,20 @@ function ProfileCard({ client }) {
   );
 }
 
+// Each part of the client record other than the profile opens on its own page.
+const SECTIONS = [
+  { key: "onboarding", label: "Onboarding", icon: ClipboardCheck },
+  { key: "supports", label: "Supports & shifts", icon: CalendarClock },
+  { key: "team", label: "Support team", icon: UsersRound },
+  { key: "goals", label: "Goals", icon: Target },
+  { key: "notes", label: "Notes", icon: NotebookPen },
+  { key: "billing", label: "Billing", icon: Receipt },
+  { key: "training", label: "Training requirements", icon: GraduationCap },
+  { key: "home-safety", label: "Home safety", icon: Home, show: (c) => c.in_home_support },
+];
+
 export default function ClientDetail() {
-  const { id } = useParams();
+  const { id, section } = useParams();
   const navigate = useNavigate();
   const [client, setClient] = useState(undefined);
   const [shifts, setShifts] = useState([]);
@@ -102,11 +114,11 @@ export default function ClientDetail() {
         <div className="space-y-6 max-w-6xl mx-auto">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 max-w-full">
-              <Button variant="ghost" size="sm" className="-ml-2 mb-1 text-muted-foreground" onClick={() => navigate("/")}>
-                <ArrowLeft className="w-4 h-4 mr-1" /> Back to dashboard
+              <Button variant="ghost" size="sm" className="-ml-2 mb-1 text-muted-foreground" onClick={() => navigate(section ? `/clients/${client.id}` : "/")}>
+                <ArrowLeft className="w-4 h-4 mr-1" /> {section ? "Back to client profile" : "Back to dashboard"}
               </Button>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="min-w-0 break-words font-heading text-2xl md:text-3xl font-extrabold tracking-tight">{client.full_name}</h1>
+                <h1 className="min-w-0 break-words font-heading text-2xl md:text-3xl font-extrabold tracking-tight">{client.full_name}{section && SECTIONS.find((s) => s.key === section) ? <span className="text-muted-foreground font-semibold"> · {SECTIONS.find((s) => s.key === section).label}</span> : null}</h1>
                 <Badge className={`${STATUS_STYLES[client.status] || ""} border-0`}>
                   {(client.status || "active").replace("_", " ")}
                 </Badge>
@@ -123,21 +135,33 @@ export default function ClientDetail() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 items-start">
-            <div className="min-w-0 lg:col-span-2 space-y-4">
+          {section ? (
+            <div className="max-w-3xl space-y-4">
+              {section === "onboarding" && <ClientOnboardingCard client={client} onSaved={loadCore} />}
+              {section === "supports" && <SupportsCard client={client} workers={workers} shifts={shifts} onChanged={loadCore} />}
+              {section === "team" && <SupportTeamCard client={client} shifts={shifts} workers={workers} onChanged={loadCore} />}
+              {section === "goals" && <GoalsCard clientId={client.id} />}
+              {section === "notes" && <NotesCard clientId={client.id} />}
+              {section === "billing" && <BillingCard client={client} onChanged={loadCore} />}
+              {section === "training" && <TrainingRequirementsCard client={client} onChanged={loadCore} />}
+              {section === "home-safety" && <HomeSafetyCard clientId={client.id} />}
+              {!SECTIONS.some((s) => s.key === section) && <p className="text-muted-foreground">This page doesn&apos;t exist.</p>}
+            </div>
+          ) : (
+            <div className="space-y-4">
               <ProfileCard client={client} />
-              <ClientOnboardingCard client={client} onSaved={loadCore} />
-              <TrainingRequirementsCard client={client} onChanged={loadCore} />
-              {client.in_home_support && <HomeSafetyCard clientId={client.id} />}
-              <GoalsCard clientId={client.id} />
-              <NotesCard clientId={client.id} />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {SECTIONS.filter((s) => !s.show || s.show(client)).map(({ key, label, icon: Icon }) => (
+                  <Button key={key} asChild variant="outline" className="h-auto justify-between gap-3 bg-card px-4 py-4 text-left">
+                    <Link to={`/clients/${client.id}/${key}`}>
+                      <span className="flex items-center gap-3"><Icon className="w-5 h-5 text-primary" /><span className="font-medium">{label}</span></span>
+                      <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                    </Link>
+                  </Button>
+                ))}
+              </div>
             </div>
-            <div className="min-w-0 space-y-4">
-              <BillingCard client={client} onChanged={loadCore} />
-              <SupportsCard client={client} workers={workers} shifts={shifts} onChanged={loadCore} />
-              <SupportTeamCard client={client} shifts={shifts} workers={workers} onChanged={loadCore} />
-            </div>
-          </div>
+          )}
 
           <ClientForm open={formOpen} onOpenChange={setFormOpen} initial={client} onSaved={loadCore} />
         </div>
