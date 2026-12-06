@@ -4,7 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertTriangle, Pencil, Plus, Trash2 } from 'lucide-react';
-import { HAZARD_APPLIES_TO, HAZARD_CATEGORIES, hazardCategory, riskLevel } from '@/lib/hazards';
+import { HAZARD_APPLIES_TO, allHazardCategories, hazardCategory, riskLevel } from '@/lib/hazards';
+import { useOrgSettings } from '@/lib/orgSettings';
 import HazardForm from '@/components/hazards/HazardForm';
 
 // A client's hazards as bubbles, grouped by category. Tap a bubble to see the
@@ -15,6 +16,7 @@ export default function HazardsPanel({ clientId, canEdit = false, compact = fals
   const [viewing, setViewing] = useState(null);
   const [editing, setEditing] = useState(null); // {} for a new hazard
   const [error, setError] = useState('');
+  const { extraHazardCategories } = useOrgSettings();
 
   const load = () => api.entities.ClientHazard.filter({ client_id: clientId, active: true }, 'category')
     .then(setHazards)
@@ -28,8 +30,10 @@ export default function HazardsPanel({ clientId, canEdit = false, compact = fals
   };
 
   const list = hazards || [];
-  const inCategory = (key) => list.filter((h) => hazardCategory(h.category).key === key);
-  const used = HAZARD_CATEGORIES.filter((c) => inCategory(c.key).length > 0);
+  const inCategory = (key) => list.filter((h) => hazardCategory(h.category, extraHazardCategories).key === key);
+  const known = allHazardCategories(extraHazardCategories);
+  const orphanKeys = [...new Set(list.map((h) => hazardCategory(h.category, extraHazardCategories).key))].filter((k) => !known.some((c) => c.key === k));
+  const used = [...known, ...orphanKeys.map((k) => hazardCategory(k))].filter((c) => inCategory(c.key).length > 0);
   const groups = used.filter((c) => filter === 'all' || c.key === filter);
   const highCount = list.filter((h) => h.risk_level === 'high').length;
 
@@ -79,7 +83,7 @@ export default function HazardsPanel({ clientId, canEdit = false, compact = fals
 
       <Dialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
         <DialogContent className="w-[calc(100%-2rem)] sm:max-w-lg max-h-[90dvh] overflow-y-auto">
-          {viewing && <HazardDetail hazard={viewing} />}
+          {viewing && <HazardDetail hazard={viewing} extra={extraHazardCategories} />}
           {viewing && canEdit && (
             <DialogFooter className="gap-2">
               <Button variant="ghost" className="text-destructive" onClick={() => remove(viewing)}><Trash2 className="w-4 h-4" /> Remove</Button>
@@ -103,8 +107,8 @@ function Bubble({ active, onClick, children }) {
   );
 }
 
-function HazardDetail({ hazard }) {
-  const category = hazardCategory(hazard.category);
+function HazardDetail({ hazard, extra }) {
+  const category = hazardCategory(hazard.category, extra);
   const risk = riskLevel(hazard.risk_level);
   const applies = HAZARD_APPLIES_TO.find((a) => a.key === hazard.applies_to);
   const steps = Array.isArray(hazard.procedure) ? hazard.procedure.filter(Boolean) : [];

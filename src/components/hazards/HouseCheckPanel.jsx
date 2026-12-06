@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ClipboardCheck, AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { HOUSE_CHECK_ITEMS, HOUSE_CHECK_SECTIONS } from '@/lib/hazards';
+import { useOrgSettings } from '@/lib/orgSettings';
 import { formatDate, todayStr } from '@/lib/format';
 
 const ANSWERS = [
@@ -16,7 +16,6 @@ const ANSWERS = [
   { key: 'na', label: 'N/A', on: 'bg-slate-600 text-white border-slate-600' },
 ];
 
-const labelFor = (key) => HOUSE_CHECK_ITEMS.find(([k]) => k === key)?.[1] || key;
 
 // WHS house check: a dated checklist kept as history. Admins and support
 // workers assigned to the client can complete one; only admins can delete.
@@ -24,6 +23,8 @@ export default function HouseCheckPanel({ clientId }) {
   const [checks, setChecks] = useState(null);
   const [open, setOpen] = useState(false);
   const [viewing, setViewing] = useState(null);
+  const { houseCheckSections } = useOrgSettings();
+  const labelFor = (key, v) => v?.label || houseCheckSections.flatMap((s) => s.items).find(([k]) => k === key)?.[1] || key.replaceAll('_', ' ');
 
   const load = () => api.entities.HomeSafetyCheck.filter({ client_id: clientId }, '-check_date').then(setChecks).catch(() => setChecks([]));
   useEffect(() => { load(); }, [clientId]);
@@ -51,7 +52,7 @@ export default function HouseCheckPanel({ clientId }) {
               </p>
               {latestIssues.length > 0 && (
                 <ul className="mt-2 space-y-1 text-sm">
-                  {latestIssues.map(([key, v]) => <li key={key}>• {labelFor(key)}{v.note ? `: ${v.note}` : ''}</li>)}
+                  {latestIssues.map(([key, v]) => <li key={key}>• {labelFor(key, v)}{v.note ? `: ${v.note}` : ''}</li>)}
                 </ul>
               )}
               {latest.actions_required && <p className="mt-2 text-sm"><span className="font-medium">Actions: </span>{latest.actions_required}</p>}
@@ -69,21 +70,17 @@ export default function HouseCheckPanel({ clientId }) {
             )}
           </>}
       </CardContent>
-      <HouseCheckForm open={open} clientId={clientId} onOpenChange={setOpen} onSaved={() => { setOpen(false); load(); }} />
+      <HouseCheckForm open={open} clientId={clientId} sections={houseCheckSections} onOpenChange={setOpen} onSaved={() => { setOpen(false); load(); }} />
       <Dialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
         <DialogContent className="w-[calc(100%-2rem)] sm:max-w-xl max-h-[90dvh] overflow-y-auto">
           {viewing && <>
             <DialogHeader><DialogTitle>House check · {formatDate(viewing.check_date)}</DialogTitle></DialogHeader>
             {viewing.completed_by_name && <p className="text-sm text-muted-foreground">Completed by {viewing.completed_by_name}</p>}
-            {HOUSE_CHECK_SECTIONS.map((s) => (
-              <div key={s.title} className="space-y-1">
-                <p className="text-sm font-semibold">{s.title}</p>
-                {s.items.map(([key, label]) => {
-                  const v = viewing.items?.[key];
-                  return <p key={key} className="flex justify-between gap-3 text-sm"><span>{label}{v?.note ? ` (${v.note})` : ''}</span><span className={v?.answer === 'no' ? 'text-red-600 font-medium' : 'text-muted-foreground'}>{ANSWERS.find((a) => a.key === v?.answer)?.label || '—'}</span></p>;
-                })}
-              </div>
-            ))}
+            <div className="space-y-1">
+              {Object.entries(viewing.items || {}).map(([key, v]) => (
+                <p key={key} className="flex justify-between gap-3 text-sm"><span>{labelFor(key, v)}{v?.note ? ` (${v.note})` : ''}</span><span className={v?.answer === 'no' ? 'text-red-600 font-medium' : 'text-muted-foreground'}>{ANSWERS.find((a) => a.key === v?.answer)?.label || '—'}</span></p>
+              ))}
+            </div>
             {viewing.actions_required && <p className="text-sm"><span className="font-medium">Actions required: </span>{viewing.actions_required}</p>}
             {viewing.notes && <p className="text-sm"><span className="font-medium">Notes: </span>{viewing.notes}</p>}
           </>}
@@ -93,7 +90,8 @@ export default function HouseCheckPanel({ clientId }) {
   );
 }
 
-function HouseCheckForm({ open, clientId, onOpenChange, onSaved }) {
+function HouseCheckForm({ open, clientId, sections, onOpenChange, onSaved }) {
+  const ALL = sections.flatMap((s) => s.items);
   const [items, setItems] = useState({});
   const [meta, setMeta] = useState({ check_date: todayStr(), completed_by_name: '', actions_required: '', notes: '' });
   const [saving, setSaving] = useState(false);
@@ -106,14 +104,14 @@ function HouseCheckForm({ open, clientId, onOpenChange, onSaved }) {
     api.auth.me().then((me) => setMeta((m) => ({ ...m, completed_by_name: m.completed_by_name || me.full_name || me.email || '' }))).catch(() => {});
   }, [open]);
 
-  const answer = (key, value) => setItems((all) => ({ ...all, [key]: { ...all[key], answer: value } }));
+  const answer = (key, value) => setItems((all) => ({ ...all, [key]: { ...all[key], answer: value, label: ALL.find(([k]) => k === key)?.[1] || key } }));
   const note = (key, value) => setItems((all) => ({ ...all, [key]: { ...all[key], note: value } }));
-  const answered = HOUSE_CHECK_ITEMS.filter(([k]) => items[k]?.answer).length;
-  const issues = HOUSE_CHECK_ITEMS.filter(([k]) => items[k]?.answer === 'no');
+  const answered = ALL.filter(([k]) => items[k]?.answer).length;
+  const issues = ALL.filter(([k]) => items[k]?.answer === 'no');
 
   const submit = async (e) => {
     e.preventDefault();
-    if (answered < HOUSE_CHECK_ITEMS.length) return setError(`Answer every question (${HOUSE_CHECK_ITEMS.length - answered} left).`);
+    if (answered < ALL.length) return setError(`Answer every question (${ALL.length - answered} left).`);
     if (issues.some(([k]) => !items[k]?.note?.trim())) return setError('Add a note for each "No" answer.');
     if (issues.length && !meta.actions_required.trim()) return setError('Write the actions required to fix the issues.');
     setSaving(true); setError('');
@@ -133,7 +131,7 @@ function HouseCheckForm({ open, clientId, onOpenChange, onSaved }) {
             <div className="space-y-1.5"><Label htmlFor="hc-date">Date of check</Label><Input id="hc-date" type="date" value={meta.check_date} onChange={(e) => setMeta({ ...meta, check_date: e.target.value })} required /></div>
             <div className="space-y-1.5"><Label htmlFor="hc-by">Completed by</Label><Input id="hc-by" value={meta.completed_by_name} onChange={(e) => setMeta({ ...meta, completed_by_name: e.target.value })} required /></div>
           </div>
-          {HOUSE_CHECK_SECTIONS.map((section) => (
+          {sections.map((section) => (
             <fieldset key={section.title} className="space-y-2">
               <legend className="text-sm font-semibold mb-1">{section.title}</legend>
               {section.items.map(([key, label]) => (
@@ -154,7 +152,7 @@ function HouseCheckForm({ open, clientId, onOpenChange, onSaved }) {
           ))}
           <div className="space-y-1.5"><Label htmlFor="hc-actions">Actions required{issues.length ? ' *' : ''}</Label><Textarea id="hc-actions" rows={2} value={meta.actions_required} onChange={(e) => setMeta({ ...meta, actions_required: e.target.value })} placeholder="What needs fixing, by whom and by when" /></div>
           <div className="space-y-1.5"><Label htmlFor="hc-notes">Other notes</Label><Textarea id="hc-notes" rows={2} value={meta.notes} onChange={(e) => setMeta({ ...meta, notes: e.target.value })} /></div>
-          <p className="text-xs text-muted-foreground">{answered} of {HOUSE_CHECK_ITEMS.length} answered{issues.length ? ` · ${issues.length} issue${issues.length === 1 ? '' : 's'}` : ''}. Add ongoing risks (like pets) as hazards so workers see the procedure.</p>
+          <p className="text-xs text-muted-foreground">{answered} of {ALL.length} answered{issues.length ? ` · ${issues.length} issue${issues.length === 1 ? '' : 's'}` : ''}. Add ongoing risks (like pets) as hazards so workers see the procedure.</p>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>

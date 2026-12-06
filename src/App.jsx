@@ -25,6 +25,7 @@ const Storage = lazy(() => import('@/pages/Storage'));
 const Complaints = lazy(() => import('@/pages/Complaints'));
 const StaffAccess = lazy(() => import('@/pages/StaffAccess'));
 const Organisation = lazy(() => import('@/pages/Organisation'));
+const Settings = lazy(() => import('@/pages/Settings'));
 import { ThemeProvider } from 'next-themes';
 import PageRefreshProvider from '@/components/mobile/PageRefreshProvider';
 
@@ -71,6 +72,7 @@ const AuthenticatedApp = () => {
         <Route path="/complaints" element={<Complaints />} />
         <Route path="/staff-access" element={<StaffAccess />} />
         <Route path="/organisation" element={<Organisation />} />
+        <Route path="/settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

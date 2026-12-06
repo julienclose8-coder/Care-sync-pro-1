@@ -19,7 +19,7 @@ export default function RosterShiftCard({ shift, index, clientName, onEdit, movi
         {locked ? <LockKeyhole className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="Shift locked" /> : <button type="button" {...provided.dragHandleProps} aria-label={`Move shift for ${clientName(shift.client_id)} on ${shift.date}`} className="shrink-0 cursor-grab rounded p-1 text-muted-foreground hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:cursor-grabbing"><GripVertical className="h-4 w-4" /></button>}
       </div>
       <p className="mt-2 break-words font-semibold">{clientName(shift.client_id)}</p>
-      <p className="mt-1 break-words text-muted-foreground">{shift.service_type || 'Support'}</p>
+      <p className="mt-1 break-words text-muted-foreground">{shift.service_type || 'Support'}{shift.support_ratio && shift.support_ratio !== '1:1' ? ` · ${shift.support_ratio}` : ''}</p>
       <SupportLocationSummary record={shift} showAddress={false} />
       <p className={`mt-1 flex items-start gap-1 font-medium ${needsReplacement ? 'text-destructive' : !shift.worker_id && !locked ? 'text-destructive' : 'text-muted-foreground'}`} data-roster-state>{frozen && !locked && <LockKeyhole className="mt-0.5 h-3 w-3 shrink-0" aria-label="Seven-day roster lock" />}<span className="min-w-0 break-words">{label}</span></p>
       {needsReplacement && shift.replacement_reason && <p className="mt-1 break-words text-muted-foreground" data-replacement-reason>{shift.replacement_reason}</p>}

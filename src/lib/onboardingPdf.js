@@ -13,11 +13,15 @@ export function buildOnboardingPdf(client, { preparedBy = '', organisation = '' 
   const ensure = (h) => { if (y + h > bottom) { doc.addPage(); y = 18; } };
   const heading = (text) => { ensure(12); y += 3; doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text(text, left, y); y += 2; doc.setDrawColor(25, 123, 110); doc.line(left, y, left + width, y); y += 6; };
   const row = (label, value) => {
+    doc.setFontSize(9.5);
     const lines = doc.splitTextToSize(String(value || '—'), width - 58);
-    ensure(lines.length * 5 + 2);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.text(label, left, y);
+    doc.setFont('helvetica', 'bold');
+    const labelLines = doc.splitTextToSize(String(label), 54);
+    const rows = Math.max(lines.length, labelLines.length);
+    ensure(rows * 5 + 2);
+    doc.text(labelLines, left, y);
     doc.setFont('helvetica', 'normal'); doc.text(lines, left + 58, y);
-    y += lines.length * 5 + 1.5;
+    y += rows * 5 + 1.5;
   };
 
   const ob = client.onboarding || {};
@@ -48,6 +52,11 @@ export function buildOnboardingPdf(client, { preparedBy = '', organisation = '' 
   row('Weekly estimate', ob.weekly_estimate != null ? formatCurrency(ob.weekly_estimate) : '');
   row('Conditions', ob.quotation_notes);
   row('Onboarding completed', fmtDate(ob.completed_at));
+
+  if (ob.answers?.length) {
+    heading('Other questions');
+    ob.answers.forEach((x) => row(x.label, x.answer));
+  }
 
   heading('Documents and evidence');
   const evidence = ob.evidence || [];

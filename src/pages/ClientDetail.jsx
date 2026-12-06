@@ -18,7 +18,7 @@ import TrainingRequirementsCard from "@/components/clients/TrainingRequirementsC
 import BillingCard from "@/components/clients/BillingCard";
 import ClientSettingDialog from "@/components/clients/ClientSettingDialog";
 import SupportLocationSummary from "@/components/supports/SupportLocationSummary";
-import { SUPPORT_SETTINGS, supportSetting } from "@/lib/supportSettings";
+import { CLIENT_SETTINGS, hasHome, supportSetting } from "@/lib/supportSettings";
 import ClientOnboardingCard from '@/components/clients/ClientOnboardingCard';
 import ArchiveClientButton from '@/components/clients/ArchiveClientButton';
 import { usePageRefresh } from '@/hooks/usePullToRefresh';
@@ -76,7 +76,7 @@ const SECTIONS = [
   { key: "billing", label: "Billing", icon: Receipt },
   { key: "training", label: "Training requirements", icon: GraduationCap },
   { key: "hazards", label: "Hazards", icon: AlertTriangle },
-  { key: "house-check", label: "WHS house check", icon: Home, show: (c) => c.in_home_support },
+  { key: "house-check", label: "WHS house check", icon: Home, show: (c) => c.in_home_support || hasHome(c.support_setting) },
 ];
 
 export default function ClientDetail() {
@@ -128,7 +128,7 @@ export default function ClientDetail() {
                 <Badge className={`${STATUS_STYLES[client.status] || ""} border-0`}>
                   {(client.status || "active").replace("_", " ")}
                 </Badge>
-                {supportSetting(client) && <Badge variant="outline" className="text-primary border-primary/30">{SUPPORT_SETTINGS[supportSetting(client)]}</Badge>}
+                {supportSetting(client) && <Badge variant="outline" className="text-primary border-primary/30">{CLIENT_SETTINGS[supportSetting(client)]}</Badge>}
               </div>
               <p className="text-muted-foreground mt-1">
                 {client.funding_type || "Funding not set"}{client.plan_manager ? ` · ${client.plan_manager}` : ""}

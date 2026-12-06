@@ -1,4 +1,5 @@
 import { approvedLeave, workerOnLeave } from './workerLeave.ts';
+import { ratioSize } from './ratios.ts';
 
 const dayMs = 86400000;
 export const iso = value => new Date(value).toISOString().slice(0, 10);
@@ -43,15 +44,27 @@ export async function validateRosterShift(entities, shift, shiftId = '') {
   monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
   const [approved, conflicts, week] = await Promise.all([
     entities.SupportTeamMember.count({ client_id: shift.client_id, worker_id: shift.worker_id, status: 'approved' }),
-    entities.Shift.filter({ worker_id: shift.worker_id, id: { $ne: shiftId }, status: { $ne: 'cancelled' }, date: { $gte: iso(times.start - dayMs), $lte: iso(times.start + dayMs) } }, { limit: 500, fields: ['date', 'start_time', 'end_time'] }),
-    entities.Shift.filter({ worker_id: shift.worker_id, id: { $ne: shiftId }, status: { $ne: 'cancelled' }, date: { $gte: iso(monday), $lte: iso(monday.getTime() + 6 * dayMs) } }, { limit: 500, fields: ['date', 'start_time', 'end_time'] })
+    entities.Shift.filter({ worker_id: shift.worker_id, id: { $ne: shiftId }, status: { $ne: 'cancelled' }, date: { $gte: iso(times.start - dayMs), $lte: iso(times.start + dayMs) } }, { limit: 500, fields: ['date', 'start_time', 'end_time', 'support_ratio'] }),
+    entities.Shift.filter({ worker_id: shift.worker_id, id: { $ne: shiftId }, status: { $ne: 'cancelled' }, date: { $gte: iso(monday), $lte: iso(monday.getTime() + 6 * dayMs) } }, { limit: 500, fields: ['date', 'start_time', 'end_time', 'support_ratio'] })
   ]);
   const leave = await approvedLeave(entities, iso(times.start), iso(times.end), shift.worker_id);
   if (workerOnLeave(leave, shift.worker_id, times)) throw rosterError('This worker has approved leave or unavailability during this shift. Choose another worker or time.', 409);
   if (!approved || !(client.training_requirements || []).every(training => (worker.trainings || []).includes(training))) throw rosterError('This worker must be approved on the client’s support team and have all required training.', 409);
   if (conflicts.has_more || week.has_more) throw rosterError('There are too many shifts to safely validate this change.', 409);
-  if (conflicts.items.some(other => { const time = interval(other); return times.start < time.end && times.end > time.start; })) throw rosterError('This worker already has an overlapping shift, including overnight shifts. Choose another worker or day.', 409);
-  const hours = week.items.reduce((total, item) => total + interval(item).hours, times.hours), limit = Number(worker.weekly_hour_limit ?? 38);
+  const overlapping = conflicts.items.filter(other => { const time = interval(other); return times.start < time.end && times.end > time.start; });
+  // Group shifts (e.g. 1:3) may overlap, up to the smallest ratio among them.
+  const size = ratioSize(shift.support_ratio);
+  const groupOk = size > 1 && overlapping.every(other => ratioSize(other.support_ratio) > 1) && overlapping.length + 1 <= Math.min(size, ...overlapping.map(other => ratioSize(other.support_ratio)));
+  if (overlapping.length && !groupOk) throw rosterError(size > 1 ? `This worker's group at this time is full or not a group shift (ratio ${shift.support_ratio}). Choose another worker or time.` : 'This worker already has an overlapping shift, including overnight shifts. Choose another worker or day.', 409);
+  // A group shift is worked once, however many clients it has: count each group time slot once.
+  const slot = item => `${item.date} ${item.start_time}-${item.end_time}`;
+  const groupSlots = new Set(week.items.filter(item => ratioSize(item.support_ratio) > 1).map(slot));
+  const ownHours = ratioSize(shift.support_ratio) > 1 && groupSlots.has(slot(shift)) ? 0 : times.hours;
+  const seen = new Set();
+  const hours = week.items.reduce((total, item) => {
+    if (ratioSize(item.support_ratio) > 1) { if (seen.has(slot(item))) return total; seen.add(slot(item)); }
+    return total + interval(item).hours;
+  }, ownHours), limit = Number(worker.weekly_hour_limit ?? 38);
   if (hours > limit && worker.hour_limit_action === 'block') throw rosterError(`This change exceeds the worker’s ${limit}-hour weekly limit.`, 409);
   return { worker, warning: hours > limit ? `Weekly hours are ${hours.toFixed(2)} of ${limit}; this worker’s profile permits a warning.` : '' };
 }

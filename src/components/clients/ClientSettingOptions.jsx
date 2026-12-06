@@ -6,7 +6,7 @@ import { SUPPORT_SETTINGS } from "@/lib/supportSettings";
 
 export default function ClientSettingOptions({ form, onChange }) {
   return <div className="space-y-4">
-    <SupportSettingFields value={form} onChange={onChange} />
+    <SupportSettingFields value={form} onChange={onChange} allowBoth />
     <p className="text-xs text-muted-foreground">This is the client's usual setting. Individual shifts and requests can use a different setting.</p>
     {Object.entries(SUPPORT_SETTINGS).map(([key, label]) => <div key={key} className="space-y-1.5">
       <Label htmlFor={`services-${key}`}>{label} request choices</Label>

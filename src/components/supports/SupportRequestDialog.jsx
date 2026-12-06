@@ -11,9 +11,11 @@ import { formatTime } from "@/lib/format";
 
 import SupportSettingFields from "@/components/supports/SupportSettingFields";
 import SupportLocationSummary from "@/components/supports/SupportLocationSummary";
-import { settingDefaults, supportsForSetting } from "@/lib/supportSettings";
+import { visitDefaults, supportsForSetting } from "@/lib/supportSettings";
+import { useOrgSettings } from "@/lib/orgSettings";
 
 export default function SupportRequestDialog({ open, onOpenChange, client, initialType = "new", onSaved }) {
+  const { supportTypes } = useOrgSettings();
   const empty = { service_type: "Personal Care", details: "", preferred_times: "", goal: "", outcome: "" };
   const [form, setForm] = useState(empty);
   const [prefDate, setPrefDate] = useState(undefined);
@@ -23,8 +25,8 @@ export default function SupportRequestDialog({ open, onOpenChange, client, initi
 
   useEffect(() => {
     if (open) {
-      const defaults = settingDefaults(client);
-      setForm({ ...empty, ...defaults, service_type: supportsForSetting(client, defaults.support_setting)[0] });
+      const defaults = visitDefaults(client);
+      setForm({ ...empty, ...defaults, service_type: supportsForSetting(client, defaults.support_setting, supportTypes)[0] });
       setPrefDate(undefined);
       setTiming({ hours: "", start: "", end: "" });
       setError("");
@@ -37,7 +39,7 @@ export default function SupportRequestDialog({ open, onOpenChange, client, initi
     e.preventDefault();
     setError("");
     if (!form.support_setting) return setError("Choose In-home or Centre-based support.");
-    if (!supportsForSetting(client, form.support_setting).includes(form.service_type)) return setError("Choose a support available in this setting.");
+    if (!supportsForSetting(client, form.support_setting, supportTypes).includes(form.service_type)) return setError("Choose a support available in this setting.");
     const hasTiming = initialType === "new" || timing.hours || timing.start || timing.end;
     if (hasTiming) {
       if (!timing.hours || !timing.start || !timing.end) return setError("Enter support hours, start time and end time.");
@@ -85,7 +87,7 @@ export default function SupportRequestDialog({ open, onOpenChange, client, initi
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
-          <SupportSettingFields value={form} editCentre={false} onChange={({ support_setting }) => setForm((f) => ({ ...f, support_setting, service_type: supportsForSetting(client, support_setting)[0] }))} />
+          <SupportSettingFields value={form} editCentre={false} onChange={({ support_setting }) => setForm((f) => ({ ...f, support_setting, service_type: supportsForSetting(client, support_setting, supportTypes)[0] }))} />
           {form.support_setting && <SupportLocationSummary record={{ ...form, centre_name: client.centre_name || "", centre_address: client.centre_address || "" }} client={client} />}
           <div className="space-y-1.5">
             <Label>Support type</Label>
@@ -94,7 +96,7 @@ export default function SupportRequestDialog({ open, onOpenChange, client, initi
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {supportsForSetting(client, form.support_setting).map((t) => (
+                {supportsForSetting(client, form.support_setting, supportTypes).map((t) => (
                   <SelectItem key={t} value={t}>{t}</SelectItem>
                 ))}
               </SelectContent>

@@ -13,12 +13,14 @@ import RecurringShiftFields from "./RecurringShiftFields";
 import ShiftGoalsField from "./ShiftGoalsField";
 import SupportSettingFields from "@/components/supports/SupportSettingFields";
 import { Checkbox } from "@/components/ui/checkbox";
-import { settingDefaults, supportSetting } from "@/lib/supportSettings";
+import { settingDefaults, supportSetting, visitDefaults } from "@/lib/supportSettings";
+import { RATIOS, ratioSize } from "@/lib/ratios";
+import { useOrgSettings } from "@/lib/orgSettings";
 
-const SERVICES = ["Personal Care", "Domestic Assistance", "Community Access", "Respite", "Transport", "Other"];
 
 export default function ShiftForm({ open, onOpenChange, initial, clients, workers, goals = [], team = [], shifts = [], onSaved, defaultClientId }) {
   const [form, setForm] = useState({});
+  const { supportTypes: SERVICES } = useOrgSettings();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -27,12 +29,12 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
     const client = clients.find((c) => c.id === (initial?.client_id || defaultClientId));
     setForm(
       initial?.id
-        ? { ...settingDefaults(client), ...initial, support_setting: supportSetting(initial, client) }
+        ? { ...settingDefaults(client), support_ratio: "1:1", ...initial, support_setting: supportSetting(initial, client) === "both" ? "" : supportSetting(initial, client) }
         : {
             client_id: defaultClientId || "", worker_id: "", date: todayStr(), start_time: "09:00",
-            end_time: "12:00", service_type: "Personal Care", goal_ids: [], notes: "", status: "scheduled",
+            end_time: "12:00", service_type: SERVICES[0] || "", goal_ids: [], notes: "", status: "scheduled",
             is_sleepover: false, sleep_start: "", sleep_end: "",
-            recurrence_mode: "none", recurrence_count: 4, recurrence_end_date: "", ...settingDefaults(client),
+            recurrence_mode: "none", recurrence_count: 4, recurrence_end_date: "", support_ratio: "1:1", group_client_ids: [], ...visitDefaults(client),
           }
     );
   }, [initial, open]);
@@ -46,7 +48,7 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
     setSaving(true);
     try {
       const worker = (workers || []).find((w) => w.id === form.worker_id);
-      const { recurrence_count, id, created_date, updated_date, created_by_id, ...storedForm } = form;
+      const { recurrence_count, id, created_date, updated_date, created_by_id, group_client_ids, ...storedForm } = form;
       if (storedForm.support_setting !== "centre_based") { storedForm.centre_name = ""; storedForm.centre_address = ""; }
       if (!storedForm.is_sleepover) { storedForm.sleep_start = ""; storedForm.sleep_end = ""; }
       const dates = [form.date];
@@ -62,7 +64,12 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
       const seriesId = dates.length > 1 ? crypto.randomUUID() : "";
       const payload = { ...storedForm, recurrence_series_id: initial?.recurrence_series_id || seriesId, recurrence_week_count: dates.length, worker_name: worker ? worker.full_name || worker.email : "" };
       if (!payload.recurrence_end_date) delete payload.recurrence_end_date;
+      // A group shift (e.g. 1:3) is saved as one shift per client, same worker and time.
+      const groupIds = !initial?.id && groupSize > 1 ? (group_client_ids || []).filter((cid) => cid && cid !== form.client_id).slice(0, groupSize - 1) : [];
       await api.functions.invoke('saveRosterShifts', { shift_id: initial?.id, expected_updated_at: initial?.updated_date, shift: payload, dates });
+      for (const clientId of groupIds) {
+        await api.functions.invoke('saveRosterShifts', { shift: { ...payload, client_id: clientId, goal_ids: [] }, dates });
+      }
       onOpenChange(false);
       onSaved();
     } catch (err) {
@@ -83,7 +90,10 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
   const eligibleWorkers = availableWorkers.filter(
     (w) => approvedTeamIds.includes(w.id) && hasAllTrainings(w, requirements)
   );
-  // a worker is blocked out if they already have a shift overlapping this date/time
+  // a worker is blocked out if they already have a shift overlapping this date/time,
+  // unless every overlapping shift is a group shift (e.g. 1:3) with room left.
+  const groupSize = ratioSize(form.support_ratio);
+  const newShiftCount = initial?.id ? 1 : 1 + Math.min((form.group_client_ids || []).filter((cid) => cid !== form.client_id).length, groupSize - 1);
   const busyShifts = (shifts || []).filter(
     (s) =>
       s.id !== initial?.id &&
@@ -93,7 +103,14 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
       s.start_time < form.end_time &&
       s.end_time > form.start_time
   );
-  const busyWorkerIds = new Set(busyShifts.map((s) => s.worker_id));
+  const blockingShift = (workerId) => {
+    const overlapping = busyShifts.filter((s) => s.worker_id === workerId);
+    if (!overlapping.length) return null;
+    const room = Math.min(groupSize, ...overlapping.map((s) => ratioSize(s.support_ratio)));
+    if (groupSize > 1 && overlapping.every((s) => ratioSize(s.support_ratio) > 1) && overlapping.length + newShiftCount <= room) return null;
+    return overlapping[0];
+  };
+  const busyWorkerIds = new Set(busyShifts.map((s) => s.worker_id).filter((wid) => blockingShift(wid)));
   const freeWorkers = eligibleWorkers.filter((w) => !busyWorkerIds.has(w.id));
   // keep an already-assigned worker selectable when editing an existing shift
   const assignedWorker = initial?.worker_id
@@ -103,15 +120,19 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
     assignedWorker && !freeWorkers.some((w) => w.id === assignedWorker.id)
       ? [...freeWorkers, assignedWorker]
       : freeWorkers;
-  const selectedWorkerBusyShift = form.worker_id
-    ? busyShifts.find((s) => s.worker_id === form.worker_id)
-    : null;
+  const selectedWorkerBusyShift = form.worker_id ? blockingShift(form.worker_id) : null;
   const weeklyLimit = Number(selectedWorker?.weekly_hour_limit ?? 38);
   const existingWeeklyHours = selectedWorker && form.date
-    ? (shifts || []).filter((s) => s.id !== initial?.id && s.worker_id === selectedWorker.id && s.status !== "cancelled" && isSameWeek(parseISO(s.date), parseISO(form.date), { weekStartsOn: 1 })).reduce((sum, s) => sum + shiftHours(s.start_time, s.end_time), 0)
-    : 0;
-  const proposedHours = shiftHours(form.start_time, form.end_time);
-  const weeklyTotal = existingWeeklyHours + proposedHours;
+    ? (shifts || []).filter((s) => s.id !== initial?.id && s.worker_id === selectedWorker.id && s.status !== "cancelled" && isSameWeek(parseISO(s.date), parseISO(form.date), { weekStartsOn: 1 })).reduce((acc, s) => {
+        // a group shift slot is worked once, however many clients share it
+        const key = `${s.date} ${s.start_time}-${s.end_time}`;
+        if (ratioSize(s.support_ratio) > 1) { if (acc.seen.has(key)) return acc; acc.seen.add(key); }
+        return { ...acc, sum: acc.sum + shiftHours(s.start_time, s.end_time) };
+      }, { sum: 0, seen: new Set() })
+    : { sum: 0, seen: new Set() };
+  const joinsGroupSlot = groupSize > 1 && existingWeeklyHours.seen.has(`${form.date} ${form.start_time}-${form.end_time}`);
+  const proposedHours = joinsGroupSlot ? 0 : shiftHours(form.start_time, form.end_time);
+  const weeklyTotal = existingWeeklyHours.sum + proposedHours;
   const weeklyLimitExceeded = !!selectedWorker && weeklyTotal > weeklyLimit;
   const blockWeeklyLimit = weeklyLimitExceeded && selectedWorker.hour_limit_action === "block";
 
@@ -124,7 +145,7 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label>Client *</Label>
-            <Select value={form.client_id || ""} onValueChange={(v) => setForm((f) => ({ ...f, client_id: v, ...settingDefaults(clients.find((c) => c.id === v)) }))}>
+            <Select value={form.client_id || ""} onValueChange={(v) => setForm((f) => ({ ...f, client_id: v, group_client_ids: (f.group_client_ids || []).filter((id) => id !== v), ...visitDefaults(clients.find((c) => c.id === v)) }))}>
               <SelectTrigger><SelectValue placeholder="Select client" /></SelectTrigger>
               <SelectContent>
                 {clients.map((c) => (
@@ -190,6 +211,34 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
               <Label htmlFor="end_time">End *</Label>
               <Input id="end_time" type="time" required value={form.end_time || ""} onChange={set("end_time")} />
             </div>
+          </div>
+          <div className="space-y-2">
+            <Label>Support ratio (worker : clients)</Label>
+            <div className="flex flex-wrap gap-2">
+              {RATIOS.map((r) => (
+                <button key={r} type="button" onClick={() => setForm((f) => ({ ...f, support_ratio: r }))}
+                  className={`rounded-full border px-3 py-1 text-sm font-medium ${form.support_ratio === r ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-accent"}`}>{r}</button>
+              ))}
+            </div>
+            {groupSize > 1 && !initial?.id && (
+              <div className="rounded-xl border p-3 space-y-2">
+                <p className="text-sm font-medium">Other clients in this group <span className="font-normal text-muted-foreground">(up to {groupSize - 1})</span></p>
+                <div className="max-h-40 overflow-y-auto space-y-1.5">
+                  {clients.filter((c) => c.id !== form.client_id && c.status !== "inactive").map((c) => {
+                    const chosen = (form.group_client_ids || []).includes(c.id);
+                    const full = !chosen && (form.group_client_ids || []).filter((cid) => cid !== form.client_id).length >= groupSize - 1;
+                    return (
+                      <label key={c.id} className={`flex items-center gap-2 text-sm ${full ? "opacity-50" : ""}`}>
+                        <Checkbox checked={chosen} disabled={full} onCheckedChange={(v) => setForm((f) => ({ ...f, group_client_ids: v === true ? [...(f.group_client_ids || []), c.id] : (f.group_client_ids || []).filter((cid) => cid !== c.id) }))} />
+                        {c.full_name}
+                      </label>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-muted-foreground">One shift is created for each client, with the same worker and times. The worker must be approved on each client&apos;s support team.</p>
+              </div>
+            )}
+            {groupSize > 1 && initial?.id && <p className="text-xs text-muted-foreground">Group shift. The worker can have up to {groupSize} clients at this time.</p>}
           </div>
           <div className="rounded-xl border p-3 space-y-3">
             <div className="flex items-center gap-2">
