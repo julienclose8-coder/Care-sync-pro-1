@@ -7,11 +7,15 @@ import ClientPortal from "@/components/portals/ClientPortal";
 import PreviewSwitcher from "@/components/PreviewSwitcher";
 import RoleSettingsLink from '@/components/access/RoleSettingsLink';
 import { toast } from '@/components/ui/use-toast';
+import PortalChooser, { SwitchPortalButton } from '@/components/PortalChooser';
+import { isTestAccount, readPortal, savePortal } from '@/lib/testAccounts';
 
 export default function Home() {
   const [view, setView] = useState(null);
   const [preview, setPreview] = useState(null); // admin only: 'worker' | 'client'
   const [demoData, setDemoData] = useState(null);
+  const [portal, setPortal] = useState(readPortal); // real admin logins: 'worker' | 'admin'
+  const choosePortal = (next) => { savePortal(next); setPortal(next); };
 
   useEffect(() => {
     const resolve = async () => {
@@ -49,8 +53,12 @@ export default function Home() {
     }
   };
 
+  const testAccount = view?.type === 'admin' && isTestAccount(view.user.email);
+
   useEffect(() => {
-    if (view?.type === 'admin' && new URLSearchParams(window.location.search).get('preview') === 'worker') handlePreview('worker');
+    if (view?.type !== 'admin' || new URLSearchParams(window.location.search).get('preview') !== 'worker') return;
+    if (testAccount) handlePreview('worker');
+    else choosePortal('worker');
   }, [view]);
 
   if (!view)
@@ -67,7 +75,18 @@ export default function Home() {
       <WorkerPortal user={view.user} />
     )}</>;
 
-  // Admin: render the admin view, or the selected portal preview
+  // Real admin logins: pick Support Worker or Admin after signing in, no Preview bar
+  if (!testAccount) {
+    if (portal !== 'worker' && portal !== 'admin') return <PortalChooser user={view.user} onChoose={choosePortal} />;
+    return (
+      <>
+        {portal === 'worker' ? <WorkerPortal user={view.user} /> : <AdminShell user={view.user} />}
+        <SwitchPortalButton portal={portal} onClick={() => choosePortal(null)} />
+      </>
+    );
+  }
+
+  // Test account: render the admin view, or the selected portal preview, with the Preview bar
   return (
     <>
       {preview === "worker" && demoData?.worker ? (
