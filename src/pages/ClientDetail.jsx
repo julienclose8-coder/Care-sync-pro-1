@@ -4,10 +4,12 @@ import { api } from '@/api/client';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Pencil, Phone, Mail, MapPin, CalendarDays, HeartPulse, Sparkles, ShieldAlert, UserRound, ClipboardCheck, GraduationCap, Home, Target, NotebookPen, Receipt, CalendarClock, UsersRound, ChevronRight } from "lucide-react";
+import { ArrowLeft, Pencil, Phone, Mail, MapPin, CalendarDays, HeartPulse, Sparkles, ShieldAlert, UserRound, ClipboardCheck, GraduationCap, Home, Target, NotebookPen, Receipt, CalendarClock, UsersRound, ChevronRight, AlertTriangle, Accessibility, Pill, FileText } from "lucide-react";
 import ClientForm from "@/components/clients/ClientForm";
 import GoalsCard from "@/components/clients/GoalsCard";
 import HomeSafetyCard from "@/components/clients/HomeSafetyCard";
+import HazardsPanel from "@/components/hazards/HazardsPanel";
+import HouseCheckPanel from "@/components/hazards/HouseCheckPanel";
 import NotesCard from "@/components/clients/NotesCard";
 import SupportsCard from "@/components/clients/SupportsCard";
 import SupportTeamCard from "@/components/clients/SupportTeamCard";
@@ -56,6 +58,9 @@ function ProfileCard({ client }) {
         <InfoRow icon={HeartPulse} label="Support needs" value={client.support_needs} />
         <InfoRow icon={Sparkles} label="Preferences" value={client.preferences} />
         <InfoRow icon={ShieldAlert} label="Emergency contact" value={client.emergency_contact} />
+        <InfoRow icon={Accessibility} label="Disability details" value={client.disability_info} />
+        <InfoRow icon={Pill} label="Medication guidelines" value={client.medication_info} />
+        <div className="sm:col-span-2"><InfoRow icon={FileText} label="Support plan" value={client.plan_instructions} /></div>
       </CardContent>
     </Card>
   );
@@ -70,7 +75,8 @@ const SECTIONS = [
   { key: "notes", label: "Notes", icon: NotebookPen },
   { key: "billing", label: "Billing", icon: Receipt },
   { key: "training", label: "Training requirements", icon: GraduationCap },
-  { key: "home-safety", label: "Home safety", icon: Home, show: (c) => c.in_home_support },
+  { key: "hazards", label: "Hazards", icon: AlertTriangle },
+  { key: "house-check", label: "WHS house check", icon: Home, show: (c) => c.in_home_support },
 ];
 
 export default function ClientDetail() {
@@ -144,7 +150,8 @@ export default function ClientDetail() {
               {section === "notes" && <NotesCard clientId={client.id} />}
               {section === "billing" && <BillingCard client={client} onChanged={loadCore} />}
               {section === "training" && <TrainingRequirementsCard client={client} onChanged={loadCore} />}
-              {section === "home-safety" && <HomeSafetyCard clientId={client.id} />}
+              {section === "hazards" && <HazardsPanel clientId={client.id} canEdit />}
+              {section === "house-check" && <><HouseCheckPanel clientId={client.id} /><HomeSafetyCard clientId={client.id} /></>}
               {!SECTIONS.some((s) => s.key === section) && <p className="text-muted-foreground">This page doesn&apos;t exist.</p>}
             </div>
           ) : (

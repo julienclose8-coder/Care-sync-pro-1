@@ -14,7 +14,7 @@ const EMPTY = {
   full_name: "", email: "", phone: "", address: "", date_of_birth: "",
   funding_type: "NDIS", plan_manager: "", support_needs: "", preferences: "",
   emergency_contact: "", hourly_charge_rate: 0, status: "active", in_home_support: false,
-  disability_info: "",
+  disability_info: "", medication_info: "", plan_instructions: "",
 };
 
 export default function ClientForm({ open, onOpenChange, initial, onSaved }) {
@@ -135,6 +135,14 @@ export default function ClientForm({ open, onOpenChange, initial, onSaved }) {
                 onChange={set("disability_info")}
                 placeholder="Care context, mobility and equipment requirements."
               />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="medication_info">Medication guidelines</Label>
+              <Textarea id="medication_info" rows={2} value={form.medication_info || ""} onChange={set("medication_info")} placeholder="Medications, doses, times and how they are given." />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="plan_instructions">Support plan</Label>
+              <Textarea id="plan_instructions" rows={4} value={form.plan_instructions || ""} onChange={set("plan_instructions")} placeholder="How to support this person day to day: routines, communication, what helps and what to avoid." />
             </div>
           </div>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

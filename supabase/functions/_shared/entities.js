@@ -16,9 +16,11 @@
 export const TABLES = {
   CareNote: 'care_notes',
   Client: 'clients',
+  ClientHazard: 'client_hazards',
   Complaint: 'complaints',
   Goal: 'goals',
   HomeAssessment: 'home_assessments',
+  HomeSafetyCheck: 'home_safety_checks',
   Invoice: 'invoices',
   PolicyDocument: 'policy_documents',
   RoleActivation: 'role_activations',
