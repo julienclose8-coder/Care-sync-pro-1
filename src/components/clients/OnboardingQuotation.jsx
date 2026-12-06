@@ -12,6 +12,6 @@ export default function OnboardingQuotation({ form, onChange }) {
     </div>
     <p className="rounded-lg border bg-muted p-3 font-semibold">Weekly estimate: {currency(Number(form.weekly_hours) * Number(form.quoted_hourly_rate))}</p>
     <div className="space-y-1.5"><Label htmlFor="onboard-quote-notes">Quotation inclusions or conditions</Label><Textarea id="onboard-quote-notes" value={form.quotation_notes} onChange={e => onChange({ quotation_notes: e.target.value })} placeholder="Describe inclusions, additional costs or conditions" /></div>
-    <div className="space-y-1.5"><Label htmlFor="onboard-documents">Which documents are required?</Label><Textarea id="onboard-documents" rows={4} value={form.documents_text} onChange={e => onChange({ documents_text: e.target.value })} placeholder="One document per line, e.g. service agreement, support plan" /><p className="text-xs text-muted-foreground">This records requirements only, not uploaded documents or confirmation they have been received.</p></div>
+    <div className="space-y-1.5"><Label htmlFor="onboard-documents">Which documents are required?</Label><Textarea id="onboard-documents" rows={4} value={form.documents_text} onChange={e => onChange({ documents_text: e.target.value })} placeholder="One document per line, e.g. service agreement, support plan" /><p className="text-xs text-muted-foreground">After finishing, upload each document as a PDF or photo under Onboarding.</p></div>
   </div>;
 }
