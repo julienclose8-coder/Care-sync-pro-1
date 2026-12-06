@@ -6,7 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, X } from 'lucide-react';
-import { HAZARD_APPLIES_TO, HAZARD_CATEGORIES, RISK_LEVELS, hazardCategory } from '@/lib/hazards';
+import { HAZARD_APPLIES_TO, RISK_LEVELS, allHazardCategories, hazardCategory } from '@/lib/hazards';
+import { useOrgSettings } from '@/lib/orgSettings';
 
 const blank = { category: '', title: '', details: '', applies_to: 'client', risk_level: 'medium', procedure: [''] };
 
@@ -14,12 +15,13 @@ export default function HazardForm({ open, hazard, clientId, onOpenChange, onSav
   const [form, setForm] = useState(blank);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const { extraHazardCategories } = useOrgSettings();
 
   useEffect(() => {
     if (!open) return;
     setError('');
     setForm(hazard?.id ? {
-      category: hazardCategory(hazard.category).key, title: hazard.title || '', details: hazard.details || '',
+      category: hazardCategory(hazard.category, extraHazardCategories).key, title: hazard.title || '', details: hazard.details || '',
       applies_to: hazard.applies_to || 'client', risk_level: hazard.risk_level || 'medium',
       procedure: Array.isArray(hazard.procedure) && hazard.procedure.length ? hazard.procedure : [''],
     } : blank);
@@ -52,7 +54,7 @@ export default function HazardForm({ open, hazard, clientId, onOpenChange, onSav
           <div className="space-y-2">
             <Label>Category *</Label>
             <div className="flex flex-wrap gap-2">
-              {HAZARD_CATEGORIES.map((c) => (
+              {allHazardCategories(extraHazardCategories).map((c) => (
                 <button key={c.key} type="button" className={chip(form.category === c.key)} onClick={() => set({ category: c.key })}>
                   <c.icon className="w-4 h-4" /> {c.label}
                 </button>

@@ -152,7 +152,7 @@ export default function RosterSection({ data, onChanged }) {
                 <div className="flex-1 min-w-44">
                   <p className="text-sm font-medium">{clientName(s.client_id)}</p>
                   <p className="text-xs text-muted-foreground">
-                    {s.service_type || "Support"} · <span className={s.status === "scheduled" && !s.worker_id ? "font-semibold text-destructive" : ""}>{s.worker_name || "Unassigned"}</span>
+                    {s.service_type || "Support"}{s.support_ratio && s.support_ratio !== "1:1" ? ` (${s.support_ratio})` : ""} · <span className={s.status === "scheduled" && !s.worker_id ? "font-semibold text-destructive" : ""}>{s.worker_name || "Unassigned"}</span>
                   </p>
                   <SupportLocationSummary record={s} client={clients.find((c) => c.id === s.client_id)} showAddress={false} />
                 </div>

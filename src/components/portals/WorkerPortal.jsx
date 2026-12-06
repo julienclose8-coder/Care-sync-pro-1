@@ -129,7 +129,7 @@ export default function WorkerPortal({ user }) {
                     </div>
                     <div className="flex-1 min-w-40">
                       <p className="text-sm font-medium">{clientMap[s.client_id]?.full_name || "Client"}</p>
-                      <p className="text-xs text-muted-foreground">{s.service_type || "Support"}</p>
+                      <p className="text-xs text-muted-foreground">{s.service_type || "Support"}{s.support_ratio && s.support_ratio !== "1:1" ? ` · Group ${s.support_ratio}` : ""}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {s.needs_replacement ? (
@@ -184,7 +184,7 @@ export default function WorkerPortal({ user }) {
                     </div>
                     <div className="flex-1 min-w-40">
                       <p className="text-sm font-medium">{clientMap[s.client_id]?.full_name || "Client"}</p>
-                      <p className="text-xs text-muted-foreground">{s.service_type || "Support"}</p>
+                      <p className="text-xs text-muted-foreground">{s.service_type || "Support"}{s.support_ratio && s.support_ratio !== "1:1" ? ` · Group ${s.support_ratio}` : ""}</p>
                     </div>
                     <Badge className="bg-red-600 text-white border-0">Cancelled by client</Badge>
                   </CardContent>
