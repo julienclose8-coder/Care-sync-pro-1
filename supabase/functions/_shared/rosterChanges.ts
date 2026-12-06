@@ -18,6 +18,14 @@ export async function rosterWorker(entities, id) {
   const profiles = await entities.Worker.filter({ id }, { limit: 1, fields: ['full_name', 'email', 'trainings', 'weekly_hour_limit', 'hour_limit_action'] });
   return profiles.items[0] || (await entities.User.filter({ id }))[0];
 }
+// An admin who also works shifts has a record under Workers with their login
+// email (see src/lib/workerList.js); they can be rostered under their login.
+async function adminWorksShifts(entities, user) {
+  const email = (user.email || '').trim().toLowerCase();
+  if (!email) return false;
+  const records = await entities.Worker.filter({ email }, { limit: 1, fields: ['id'] });
+  return records.items.length > 0;
+}
 export async function validateRosterShift(entities, shift, shiftId = '') {
   const validTime = value => typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
   if (typeof shift.client_id !== 'string' || !shift.client_id.trim()) throw rosterError('Choose a client before creating a shift.');
@@ -29,7 +37,7 @@ export async function validateRosterShift(entities, shift, shiftId = '') {
   if (!['scheduled', 'completed', 'cancelled'].includes(shift.status || 'scheduled')) throw rosterError('Choose a valid status.');
   if (!shift.worker_id) return { worker: null, warning: '' };
   const worker = await rosterWorker(entities, shift.worker_id);
-  if (!worker || worker.role === 'admin') throw rosterError('Choose an eligible support worker.');
+  if (!worker || (worker.role === 'admin' && !(await adminWorksShifts(entities, worker)))) throw rosterError('Choose an eligible support worker.');
   if (shift.status === 'cancelled' || shift.status === 'completed') return { worker, warning: '' };
   const times = interval(shift), monday = new Date(`${shift.date}T00:00:00Z`);
   monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
