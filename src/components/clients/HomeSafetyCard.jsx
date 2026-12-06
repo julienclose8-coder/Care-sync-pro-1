@@ -2,11 +2,10 @@ import React, { useEffect, useState } from "react";
 import { api } from '@/api/client';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CheckCircle2, AlertTriangle, HousePlus, Save } from "lucide-react";
+import { HousePlus, Save } from "lucide-react";
 import { formatDate, todayStr } from "@/lib/format";
 
 const CHECKLIST = [
@@ -42,8 +41,6 @@ export default function HomeSafetyCard({ clientId }) {
       .finally(() => setLoading(false));
   }, [clientId]);
 
-  const checkedCount = CHECKLIST.filter((c) => form[c.key]).length;
-
   const handleSave = async () => {
     setSaving(true);
     try {
@@ -67,7 +64,7 @@ export default function HomeSafetyCard({ clientId }) {
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-3">
           <CardTitle className="flex items-center gap-2 text-base">
-            <HousePlus className="w-4 h-4 text-primary" /> Home & hazard checklist
+            <HousePlus className="w-4 h-4 text-primary" /> Home access & notes
           </CardTitle>
           {record?.last_reviewed && (
             <span className="text-xs text-muted-foreground">Reviewed {formatDate(record.last_reviewed)}</span>
@@ -94,36 +91,8 @@ export default function HomeSafetyCard({ clientId }) {
               </div>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm font-semibold">Safety checklist</p>
-                <span className="text-xs text-muted-foreground">{checkedCount} of {CHECKLIST.length} checked</span>
-              </div>
-              <div className="space-y-2">
-                {CHECKLIST.map((item) => {
-                  const ok = !!form[item.key];
-                  return (
-                    <label key={item.key} htmlFor={item.key}
-                      className="flex items-center gap-3 rounded-lg border px-3 py-2.5 cursor-pointer hover:bg-accent/50">
-                      <Checkbox
-                        id={item.key}
-                        checked={ok}
-                        onCheckedChange={(v) => setForm((f) => ({ ...f, [item.key]: v === true }))}
-                      />
-                      <span className="text-sm flex-1">{item.label}</span>
-                      {ok ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      ) : (
-                        <AlertTriangle className="w-4 h-4 text-amber-500" />
-                      )}
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-
             <div className="space-y-1.5">
-              <Label htmlFor="hazard_notes">Known hazards & risks</Label>
+              <Label htmlFor="hazard_notes">Other risks (add ongoing ones under Hazards)</Label>
               <Textarea id="hazard_notes" rows={3} value={form.hazard_notes || ""}
                 onChange={(e) => setForm((f) => ({ ...f, hazard_notes: e.target.value }))}
                 placeholder="Anything workers need to watch out for — steps, equipment, behaviours of concern…" />
@@ -138,7 +107,7 @@ export default function HomeSafetyCard({ clientId }) {
             <div className="flex items-center justify-end gap-3">
               {justSaved && <span className="text-xs text-emerald-600 font-medium">Saved</span>}
               <Button onClick={handleSave} disabled={saving}>
-                <Save className="w-4 h-4 mr-1.5" /> {saving ? "Saving…" : "Save checklist"}
+                <Save className="w-4 h-4 mr-1.5" /> {saving ? "Saving…" : "Save notes"}
               </Button>
             </div>
           </>
