@@ -51,7 +51,7 @@ export default function SupportTeamCard({ client, shifts, workers, onChanged }) 
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {adding &&
           (addable.length === 0 ? (
-            <p className="text-xs text-muted-foreground">Every worker is already on this team.</p>
+            <p className="text-xs text-muted-foreground">Every worker is already on this team. Add new workers under Workers first.</p>
           ) : (
             <Select onValueChange={(v) => v && addMember(v)}>
               <SelectTrigger className="h-8">
@@ -61,6 +61,7 @@ export default function SupportTeamCard({ client, shifts, workers, onChanged }) 
                 {addable.map((w) => (
                   <SelectItem key={w.id} value={w.id}>
                     {w.full_name || w.email}
+                    {w.worker_source === "profile" ? " (no login yet)" : ""}
                   </SelectItem>
                 ))}
               </SelectContent>
