@@ -96,6 +96,7 @@ const auth = {
 
   // Signs out and goes to the sign-in page (pass null to stay on the page).
   async logout(redirectTo = '/login') {
+    try { sessionStorage.removeItem('caresync.portal'); } catch { /* storage unavailable */ }
     await supabase.auth.signOut();
     if (redirectTo) window.location.href = redirectTo;
   },
