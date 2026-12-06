@@ -9,6 +9,7 @@ import ClientsSection from "@/components/clients/ClientsSection";
 import RosterSection from "@/components/roster/RosterSection";
 import BillingSection from "@/components/billing/BillingSection";
 import WorkersSection from "@/components/workers/WorkersSection";
+import { buildWorkerList } from "@/lib/workerList";
 import RequestsSection from "./RequestsSection";
 import LeaveRequestsList from '@/components/leave/LeaveRequestsList';
 import { cn } from "@/lib/utils";
@@ -59,10 +60,7 @@ export default function AdminShell({ user }) {
       api.entities.SupportTeamMember.list().catch(() => []),
       api.entities.Goal.list().catch(() => []),
     ]);
-    const workers = [
-      ...users.map((worker) => ({ ...worker, worker_source: "user" })),
-      ...workerProfiles.map((worker) => ({ ...worker, role: "worker", worker_source: "profile" })),
-    ];
+    const workers = buildWorkerList(users, workerProfiles);
     setData({ clients, shifts, invoices, workers, requests, payments, team, goals });
   };
 

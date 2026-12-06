@@ -11,6 +11,7 @@ import HomeSafetyCard from "@/components/clients/HomeSafetyCard";
 import NotesCard from "@/components/clients/NotesCard";
 import SupportsCard from "@/components/clients/SupportsCard";
 import SupportTeamCard from "@/components/clients/SupportTeamCard";
+import { buildWorkerList } from "@/lib/workerList";
 import TrainingRequirementsCard from "@/components/clients/TrainingRequirementsCard";
 import BillingCard from "@/components/clients/BillingCard";
 import ClientSettingDialog from "@/components/clients/ClientSettingDialog";
@@ -77,14 +78,7 @@ export default function ClientDetail() {
     ]);
     setClient(c);
     setShifts(s);
-    // Same worker list as the admin roster: people with a login, plus worker
-    // records added in Workers (they may not have signed up yet).
-    const withLogin = w.filter((u) => u.role !== "admin");
-    const loginEmails = new Set(withLogin.map((u) => (u.email || "").toLowerCase()).filter(Boolean));
-    const recordsOnly = records
-      .filter((r) => !r.email || !loginEmails.has(r.email.toLowerCase()))
-      .map((r) => ({ ...r, role: "worker", worker_source: "profile" }));
-    setWorkers([...withLogin.map((u) => ({ ...u, worker_source: "user" })), ...recordsOnly]);
+    setWorkers(buildWorkerList(w, records).filter((x) => x.role !== "admin"));
   }, [id]);
 
   usePageRefresh(loadCore);
