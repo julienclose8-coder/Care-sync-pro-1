@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, Circle, FileDown, Loader2, Paperclip, Upload, X } from 'lucide-react';
-import { buildOnboardingPdf, onboardingPdfName } from '@/lib/onboardingPdf';
+import { saveOnboardingPdf } from '@/lib/onboardingRecord';
 
 const OTHER = 'Other evidence';
 const ACCEPT = 'application/pdf,image/*,.doc,.docx';
@@ -40,13 +40,8 @@ export default function OnboardingEvidence({ client, onSaved }) {
   const makePdf = async () => {
     setBusy('pdf'); setError('');
     try {
-      const me = await api.auth.me().catch(() => ({}));
-      const doc = buildOnboardingPdf(client, { preparedBy: me.full_name || me.email || '' });
-      const name = onboardingPdfName(client);
-      doc.save(name);
-      const file = new File([doc.output('blob')], name, { type: 'application/pdf' });
-      const { file_url } = await api.files.upload(file);
-      await save([...evidence, { document: 'Onboarding record (PDF)', name, file_url, uploaded_date: new Date().toISOString() }]);
+      await saveOnboardingPdf(client);
+      await onSaved();
     } catch (err) { setError(err.message || 'Unable to create the PDF.'); }
     finally { setBusy(''); }
   };
@@ -59,7 +54,7 @@ export default function OnboardingEvidence({ client, onSaved }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Documents & evidence {required.length > 0 && <span className="font-normal text-muted-foreground">· {received} of {required.length} received</span>}</h3>
-        <Button size="sm" variant="outline" onClick={makePdf} disabled={!!busy}>{busy === 'pdf' ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />} Onboarding PDF</Button>
+        <Button size="sm" variant="outline" onClick={makePdf} disabled={!!busy}>{busy === 'pdf' ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />} New PDF copy</Button>
       </div>
       <input ref={input} type="file" multiple accept={ACCEPT} className="hidden" onChange={upload} />
       <ul className="space-y-2">
@@ -85,7 +80,7 @@ export default function OnboardingEvidence({ client, onSaved }) {
         })}
       </ul>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <p className="text-xs text-muted-foreground">Upload signed forms, plans or IDs as PDFs or photos. "Onboarding PDF" downloads the full record with a sign-off section and keeps a copy here.</p>
+      <p className="text-xs text-muted-foreground">Upload signed forms, plans or IDs as PDFs or photos. A PDF of the onboarding was made when it was completed. "New PDF copy" makes a fresh one with the current details.</p>
     </div>
   );
 }
