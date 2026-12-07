@@ -17,8 +17,10 @@ export default function ClientOnboardingCard({ client, onSaved }) {
         <OnboardingEvidence client={client} onSaved={onSaved} />
       </> : <p className="text-sm text-muted-foreground">No onboarding questionnaire has been saved for this client yet.</p>}
       {client.status === 'inactive' && client.archived_at && <div className="border-t pt-3"><h3 className="text-sm font-semibold">Archived profile</h3><p className="text-sm whitespace-pre-wrap">{client.archive_reason || 'No reason provided.'}</p><p className="text-xs text-muted-foreground">Existing records and shifts are preserved.</p></div>}
-      <Button variant="outline" onClick={() => setOpen(true)}>{details ? 'Edit onboarding' : 'Complete onboarding'}</Button>
-      <ClientOnboardingDialog open={open} onOpenChange={setOpen} initial={client} onSaved={onSaved} />
+      {details ? <p className="text-xs text-muted-foreground">To change these details, use Edit profile at the top of the client page.</p> : <>
+        <Button variant="outline" onClick={() => setOpen(true)}>Complete onboarding</Button>
+        <ClientOnboardingDialog open={open} onOpenChange={setOpen} initial={client} onSaved={onSaved} />
+      </>}
     </CardContent>
   </Card>;
 }

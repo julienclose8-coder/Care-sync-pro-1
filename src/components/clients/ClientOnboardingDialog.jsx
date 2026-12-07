@@ -9,6 +9,8 @@ import OnboardingQuotation from '@/components/clients/OnboardingQuotation';
 import OnboardingReview from '@/components/clients/OnboardingReview';
 import OnboardingQuestions from '@/components/clients/OnboardingQuestions';
 import { useOrgSettings } from '@/lib/orgSettings';
+import { saveOnboardingPdf } from '@/lib/onboardingRecord';
+import { toast } from '@/components/ui/use-toast';
 const defaults = { full_name: '', email: '', phone: '', address: '', date_of_birth: '', emergency_contact: '', funding_type: 'NDIS', plan_manager: '', support_needs: '', preferences: '', service_type: '', weekly_hours: '', quoted_hourly_rate: '', quotation_notes: '', documents_text: '', setting_supports: {} };
 
 export default function ClientOnboardingDialog({ open, onOpenChange, initial, onSaved }) {
@@ -35,7 +37,10 @@ export default function ClientOnboardingDialog({ open, onOpenChange, initial, on
       const hours = Number(form.weekly_hours), rate = Number(form.quoted_hourly_rate);
       const onboarding = { service_type: form.service_type.trim(), weekly_hours: hours, quoted_hourly_rate: rate, weekly_estimate: Math.round(hours * rate * 100) / 100, quotation_notes: form.quotation_notes.trim(), required_documents: [...new Set(form.documents_text.split('\n').map(s => s.trim()).filter(Boolean))], completed_at: initial?.onboarding?.completed_at || new Date().toISOString(), evidence: initial?.onboarding?.evidence || [], answers: questions.map(q => ({ id: q.id, label: q.label, answer: String(form.answers?.[q.id] ?? '').trim() })).filter(a => a.answer) };
       const payload = { ...identity, ...settingPayload(form), onboarding };
-      if (initial?.id) await api.entities.Client.update(initial.id, payload); else await api.entities.Client.create({ ...payload, status: 'active' });
+      const saved = initial?.id ? await api.entities.Client.update(initial.id, payload) : await api.entities.Client.create({ ...payload, status: 'active' });
+      // The onboarding PDF is the evidence: make it straight away, download it and keep a copy.
+      try { await saveOnboardingPdf(saved); }
+      catch (err) { toast({ title: 'Onboarding saved, but the PDF could not be made', description: (err.message || '') + ' Use New PDF copy on the client\'s Onboarding page.' }); }
       onOpenChange(false); await onSaved();
     } catch (err) { setError(err.message || 'Unable to save onboarding.'); }
     finally { setSaving(false); }
@@ -45,7 +50,7 @@ export default function ClientOnboardingDialog({ open, onOpenChange, initial, on
     <form onSubmit={submit} className="min-w-0 space-y-4"><fieldset disabled={saving} className="min-w-0 space-y-4">
       {current === 'Client details' && <OnboardingIdentity form={form} onChange={change} />}{current === 'Support needs' && <OnboardingSupports form={form} onChange={change} />}{current === 'Quotation & documents' && <OnboardingQuotation form={form} onChange={change} />}{current === 'More questions' && <OnboardingQuestions questions={questions} answers={form.answers || {}} onChange={answers => change({ answers })} />}{current === 'Review' && <OnboardingReview form={form} />}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <DialogFooter className="gap-2 sm:gap-0"><Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>{step > 0 && <Button type="button" variant="outline" onClick={() => { setStep(step - 1); setError(''); }}>Back</Button>}<Button type="submit">{saving ? 'Saving…' : step === last ? 'Finish onboarding' : 'Next'}</Button></DialogFooter>
+      <DialogFooter className="gap-2 sm:gap-0"><Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>{step > 0 && <Button type="button" variant="outline" onClick={() => { setStep(step - 1); setError(''); }}>Back</Button>}<Button type="submit">{saving ? 'Saving…' : step === last ? 'Finish & create PDF' : 'Next'}</Button></DialogFooter>
     </fieldset></form>
   </DialogContent></Dialog>;
 }
