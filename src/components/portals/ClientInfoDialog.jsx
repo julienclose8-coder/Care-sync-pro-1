@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import CareNotesWorkspace from '@/components/notes/CareNotesWorkspace';
 import HazardsPanel from '@/components/hazards/HazardsPanel';
+import MedicationsPanel from '@/components/clients/MedicationsPanel';
 import HouseCheckPanel from '@/components/hazards/HouseCheckPanel';
 
 // What a support worker sees about a client they support.
@@ -28,9 +29,10 @@ export default function ClientInfoDialog({ client, onOpenChange }) {
         {client && <>
           <DialogHeader><DialogTitle>{client.full_name}</DialogTitle></DialogHeader>
           <Tabs defaultValue="about" className="min-w-0">
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="about">About</TabsTrigger>
               <TabsTrigger value="plan">Support plan</TabsTrigger>
+              <TabsTrigger value="meds">Medication</TabsTrigger>
               <TabsTrigger value="safety">Safety</TabsTrigger>
               <TabsTrigger value="notes">Notes</TabsTrigger>
             </TabsList>
@@ -52,6 +54,10 @@ export default function ClientInfoDialog({ client, onOpenChange }) {
                   <ul className="space-y-1.5">{goals.map((g) => <li key={g.id} className="text-sm"><span className="font-medium">{g.title}</span>{g.description ? <span className="text-muted-foreground"> · {g.description}</span> : null}</li>)}</ul>
                 </div>
               )}
+            </TabsContent>
+
+            <TabsContent value="meds">
+              <MedicationsPanel client={client} />
             </TabsContent>
 
             <TabsContent value="safety" className="space-y-4">
