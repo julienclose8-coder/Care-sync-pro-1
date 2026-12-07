@@ -7,6 +7,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { usePageRefresh } from '@/hooks/usePullToRefresh';
+import { Input } from "@/components/ui/input";
+import PolicyContent from "@/components/policies/PolicyContent";
+import { matchesSearch, sortDocs } from "@/lib/policyDocs";
 
 function DocumentList({ docs, emptyLabel }) {
   const [expandedId, setExpandedId] = useState(null);
@@ -29,7 +32,7 @@ function DocumentList({ docs, emptyLabel }) {
             >
               <span className="min-w-0">
                 <span className="block font-semibold">{doc.title}</span>
-                <span className="block text-xs text-muted-foreground">{formatDate(doc.created_date)}</span>
+                <span className="block text-xs text-muted-foreground">Updated {formatDate(doc.updated_date || doc.created_date)}</span>
               </span>
               <ChevronDown
                 className={cn(
@@ -39,9 +42,7 @@ function DocumentList({ docs, emptyLabel }) {
               />
             </button>
             {expandedId === doc.id && doc.content && (
-              <p className="text-sm text-muted-foreground whitespace-pre-wrap border-t pt-3">
-                {doc.content}
-              </p>
+              <div className="border-t pt-3"><PolicyContent text={doc.content} /></div>
             )}
           </CardContent>
         </Card>
@@ -52,13 +53,15 @@ function DocumentList({ docs, emptyLabel }) {
 
 export default function PolicyDocuments() {
   const [docs, setDocs] = useState(null);
+  const [search, setSearch] = useState("");
 
   const load = () => api.entities.PolicyDocument.list("-created_date").then(setDocs);
   usePageRefresh(load);
   useEffect(() => { load().catch(() => setDocs([])); }, []);
 
-  const policies = (docs || []).filter((d) => d.document_type === "policy");
-  const procedures = (docs || []).filter((d) => d.document_type !== "policy");
+  const shown = sortDocs((docs || []).filter((d) => matchesSearch(d, search)));
+  const policies = shown.filter((d) => d.document_type === "policy");
+  const procedures = shown.filter((d) => d.document_type !== "policy");
 
   return (
     <div className="min-h-screen bg-slate-100/70">
@@ -84,15 +87,16 @@ export default function PolicyDocuments() {
           </div>
         ) : (
           <Tabs defaultValue="policies">
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search policies and procedures, e.g. medication" className="mb-3 bg-background" />
             <TabsList className="mb-4">
               <TabsTrigger value="policies">Policies</TabsTrigger>
               <TabsTrigger value="procedures">Procedures</TabsTrigger>
             </TabsList>
             <TabsContent value="policies">
-              <DocumentList docs={policies} emptyLabel="No policies have been added yet." />
+              <DocumentList docs={policies} emptyLabel={search ? "No policies match your search." : "No policies have been added yet."} />
             </TabsContent>
             <TabsContent value="procedures">
-              <DocumentList docs={procedures} emptyLabel="No procedures have been added yet." />
+              <DocumentList docs={procedures} emptyLabel={search ? "No procedures match your search." : "No procedures have been added yet."} />
             </TabsContent>
           </Tabs>
         )}
