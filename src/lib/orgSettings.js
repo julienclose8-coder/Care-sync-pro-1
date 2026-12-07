@@ -3,12 +3,15 @@ import { api } from '@/api/client';
 import { useAuth } from '@/lib/AuthContext';
 import { DEFAULT_SUPPORTS } from '@/lib/supportSettings';
 import { HOUSE_CHECK_SECTIONS } from '@/lib/hazards';
+import { disabilityLibrary } from '@/lib/disabilities';
 
 // Organisation-wide setup, stored in organisations.settings (jsonb):
 //   onboarding_questions: [{ id, label, type: 'text'|'long'|'yesno'|'choice', options: [], required }]
 //   house_check_sections: [{ title, items: [[key, label], ...] }]   (empty = standard list)
 //   support_types: ['Personal Care', ...]                            (empty = standard list)
-//   hazard_categories: ['Fire', ...]                                 (extra categories)
+//   hazard_categories: ['Fire', ...]                                 (older: extra categories)
+//   hazard_category_list: [{ key, label }]                           (full list, replaces the above)
+//   disability_categories: [{ key, label }], disability_library: [{ key, label, category, needs: [{ label, area }] }]
 export const ORG_SETTINGS_KEY = ['org-settings'];
 
 export function useOrgSettings() {
@@ -28,7 +31,9 @@ export function useOrgSettings() {
     onboardingQuestions: Array.isArray(raw.onboarding_questions) ? raw.onboarding_questions.filter((q) => q?.label) : [],
     houseCheckSections: Array.isArray(raw.house_check_sections) && raw.house_check_sections.some((s) => s?.items?.length) ? raw.house_check_sections : HOUSE_CHECK_SECTIONS,
     supportTypes: Array.isArray(raw.support_types) && raw.support_types.filter(Boolean).length ? raw.support_types.filter(Boolean) : DEFAULT_SUPPORTS,
-    extraHazardCategories: Array.isArray(raw.hazard_categories) ? raw.hazard_categories.filter(Boolean) : [],
+    hazardCategorySetting: Array.isArray(raw.hazard_category_list) && raw.hazard_category_list.length ? raw.hazard_category_list
+      : Array.isArray(raw.hazard_categories) ? raw.hazard_categories.filter(Boolean) : [],
+    ...disabilityLibrary(raw),
   };
 }
 

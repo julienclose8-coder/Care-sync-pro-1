@@ -15,17 +15,27 @@ export const HAZARD_CATEGORIES = [
   { key: 'other', label: 'Other', icon: CircleAlert },
 ];
 
-// Standard categories plus the organisation's own (Setup page), stored as "custom:<name>".
-export const allHazardCategories = (extra = []) => [
-  ...HAZARD_CATEGORIES.slice(0, -1),
-  ...extra.map((name) => ({ key: `custom:${name}`, label: name, icon: CircleAlert })),
-  HAZARD_CATEGORIES[HAZARD_CATEGORIES.length - 1],
-];
-export const hazardCategory = (key, extra = []) => {
-  const found = allHazardCategories(extra).find((c) => c.key === key);
+const iconFor = (key) => (HAZARD_CATEGORIES.find((c) => c.key === key) || {}).icon || CircleAlert;
+const OTHER = HAZARD_CATEGORIES[HAZARD_CATEGORIES.length - 1];
+
+// The organisation's categories (Setup page). `setting` is either the full list
+// [{ key, label }] the organisation saved, or (older) extra names to add to the
+// standard list, stored as "custom:<name>". "Other" is always last.
+export const allHazardCategories = (setting = []) => {
+  if (setting.length && typeof setting[0] === 'object') {
+    return [...setting.filter((c) => c?.label && c.key !== 'other').map((c) => ({ key: c.key, label: c.label, icon: iconFor(c.key) })), OTHER];
+  }
+  return [
+    ...HAZARD_CATEGORIES.slice(0, -1),
+    ...setting.map((name) => ({ key: `custom:${name}`, label: name, icon: CircleAlert })),
+    OTHER,
+  ];
+};
+export const hazardCategory = (key, setting = []) => {
+  const found = allHazardCategories(setting).find((c) => c.key === key);
   if (found) return found;
   if (typeof key === 'string' && key.startsWith('custom:')) return { key, label: key.slice(7), icon: CircleAlert };
-  return HAZARD_CATEGORIES[HAZARD_CATEGORIES.length - 1];
+  return OTHER;
 };
 
 // Who or what the hazard is about.

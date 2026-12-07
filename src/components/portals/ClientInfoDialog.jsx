@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import CareNotesWorkspace from '@/components/notes/CareNotesWorkspace';
 import HazardsPanel from '@/components/hazards/HazardsPanel';
 import MedicationsPanel from '@/components/clients/MedicationsPanel';
+import { DisabilityNeedsView } from '@/components/clients/DisabilityNeedsEditor';
 import HouseCheckPanel from '@/components/hazards/HouseCheckPanel';
 
 // What a support worker sees about a client they support.
@@ -48,6 +49,7 @@ export default function ClientInfoDialog({ client, onOpenChange }) {
                 {details([['Disability details', client.disability_info], ['Support needs', client.support_needs], ['Support plan', client.plan_instructions], ['Medication guidelines', client.medication_info]])}
                 {!client.disability_info && !client.support_needs && !client.plan_instructions && !client.medication_info && <p className="text-sm text-muted-foreground">No support plan details recorded yet.</p>}
               </dl>
+              <DisabilityNeedsView client={client} />
               {goals.length > 0 && (
                 <div className="rounded-lg border p-4 space-y-2">
                   <p className="text-sm font-semibold">Goals</p>

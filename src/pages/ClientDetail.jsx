@@ -8,6 +8,7 @@ import { ArrowLeft, Pencil, Phone, Mail, MapPin, CalendarDays, HeartPulse, Spark
 import ClientForm from "@/components/clients/ClientForm";
 import GoalsCard from "@/components/clients/GoalsCard";
 import MedicationsPanel from "@/components/clients/MedicationsPanel";
+import DisabilityPanel from "@/components/clients/DisabilityPanel";
 import HomeSafetyCard from "@/components/clients/HomeSafetyCard";
 import HazardsPanel from "@/components/hazards/HazardsPanel";
 import HouseCheckPanel from "@/components/hazards/HouseCheckPanel";
@@ -72,6 +73,7 @@ const SECTIONS = [
   { key: "onboarding", label: "Onboarding", icon: ClipboardCheck },
   { key: "supports", label: "Supports & shifts", icon: CalendarClock },
   { key: "team", label: "Support team", icon: UsersRound },
+  { key: "disability", label: "Disability & support needs", icon: Accessibility },
   { key: "medication", label: "Medication", icon: Pill },
   { key: "goals", label: "Goals", icon: Target },
   { key: "notes", label: "Notes", icon: NotebookPen },
@@ -148,6 +150,7 @@ export default function ClientDetail() {
               {section === "onboarding" && <ClientOnboardingCard client={client} onSaved={loadCore} />}
               {section === "supports" && <SupportsCard client={client} workers={workers} shifts={shifts} onChanged={loadCore} />}
               {section === "team" && <SupportTeamCard client={client} shifts={shifts} workers={workers} onChanged={loadCore} />}
+              {section === "disability" && <DisabilityPanel client={client} onChanged={loadCore} />}
               {section === "medication" && <MedicationsPanel client={client} canEdit onChanged={loadCore} />}
               {section === "goals" && <GoalsCard clientId={client.id} />}
               {section === "notes" && <NotesCard clientId={client.id} />}
