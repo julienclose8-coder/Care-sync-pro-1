@@ -43,7 +43,8 @@ export function buildOnboardingPdf(client, { preparedBy = '', organisation = '' 
 
   heading('Support needs');
   row('Support type', ob.service_type);
-  row('Support needs', client.support_needs);
+  row('Disabilities', (client.disabilities || []).map((d) => d.label).join(', '));
+  row('Support needs', [...(client.support_need_items || []).map((n) => `- ${n.label}`), client.support_needs].filter(Boolean).join('\n'));
   row('Preferences', client.preferences);
 
   heading('Quotation (estimate, not an invoice)');

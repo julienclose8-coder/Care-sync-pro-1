@@ -1,5 +1,6 @@
 import { createAppClient } from '../../_shared/server.ts';
 import { recordShiftHistory, rosterLocked } from '../../_shared/rosterChanges.ts';
+import { canCallInSick } from '../../_shared/sickWindow.ts';
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
@@ -25,6 +26,9 @@ async function handler(req: Request) {
     }
     if (shift.date < today()) {
       return Response.json({ error: 'You can only call in sick for upcoming shifts.' }, { status: 409 });
+    }
+    if (user.role !== 'admin' && !canCallInSick(shift.date)) {
+      return Response.json({ error: 'You can call in sick from 6 pm the night before the shift, or on the day. For anything earlier, please apply for leave.' }, { status: 409 });
     }
     if (shift.needs_replacement) {
       return Response.json({ error: 'This shift is already flagged for a replacement.' }, { status: 409 });

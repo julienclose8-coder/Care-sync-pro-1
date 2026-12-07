@@ -8,8 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Pencil, Trash2, Target } from "lucide-react";
+import { Plus, Pencil, Trash2, Target, Lightbulb } from "lucide-react";
 import { formatDate } from "@/lib/format";
+import { GOAL_TIPS, LIFE_AREAS, lifeArea } from "@/lib/ndis";
 
 const STATUS_STYLES = {
   active: "bg-teal-100 text-teal-700",
@@ -17,7 +18,8 @@ const STATUS_STYLES = {
   paused: "bg-amber-100 text-amber-700",
 };
 
-const EMPTY = { title: "", description: "", status: "active", target_date: "" };
+const EMPTY = { title: "", description: "", status: "active", target_date: "", term: "short", life_area: "", steps: "", supports: "" };
+const TERMS = { short: "Short-term", medium: "Medium-term", long: "Long-term" };
 
 export default function GoalsCard({ clientId }) {
   const [goals, setGoals] = useState(null);
@@ -70,12 +72,16 @@ export default function GoalsCard({ clientId }) {
           <Plus className="w-4 h-4 mr-1" /> Add goal
         </Button>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-3">
+        <details className="rounded-lg border bg-muted/30 px-3 py-2 text-sm">
+          <summary className="flex cursor-pointer items-center gap-1.5 font-medium"><Lightbulb className="h-4 w-4 text-primary" />NDIS goal tips</summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">{GOAL_TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
+        </details>
         {goals === null ? (
           <p className="text-sm text-muted-foreground">Loading goals…</p>
         ) : goals.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No goals yet — add what this client wants to work towards.
+            No goals yet. Add what this client wants to work towards, ideally the goals from their NDIS plan.
           </p>
         ) : (
           <div className="space-y-3">
@@ -84,7 +90,13 @@ export default function GoalsCard({ clientId }) {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-medium text-sm">{g.title}</p>
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      {g.term && <Badge variant="outline">{TERMS[g.term] || g.term}</Badge>}
+                      {lifeArea(g.life_area) && <Badge variant="outline">{lifeArea(g.life_area).label}</Badge>}
+                    </div>
                     {g.description && <p className="text-sm text-muted-foreground mt-1 whitespace-pre-wrap">{g.description}</p>}
+                    {g.steps && <p className="text-sm mt-1 whitespace-pre-wrap"><span className="font-medium">Steps: </span>{g.steps}</p>}
+                    {g.supports && <p className="text-sm mt-1 whitespace-pre-wrap"><span className="font-medium">How we support it: </span>{g.supports}</p>}
                     {g.target_date && (
                       <p className="text-xs text-muted-foreground mt-1.5">Target: {formatDate(g.target_date)}</p>
                     )}
@@ -106,7 +118,7 @@ export default function GoalsCard({ clientId }) {
       </CardContent>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-lg max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing?.id ? "Edit goal" : "Add goal"}</DialogTitle>
           </DialogHeader>
@@ -115,13 +127,41 @@ export default function GoalsCard({ clientId }) {
               <Label htmlFor="goal_title">Goal *</Label>
               <Input id="goal_title" required value={form.title || ""}
                 onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-                placeholder="e.g. Build confidence using public transport" />
+                placeholder="In the client’s words, e.g. I want to catch the bus to the shops on my own" />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Type of goal</Label>
+                <Select value={form.term || "short"} onValueChange={(v) => setForm((f) => ({ ...f, term: v }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{Object.entries(TERMS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>NDIS life area</Label>
+                <Select value={form.life_area || "none"} onValueChange={(v) => setForm((f) => ({ ...f, life_area: v === "none" ? "" : v }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value="none">Not set</SelectItem>{LIFE_AREAS.map((a) => <SelectItem key={a.key} value={a.key}>{a.label}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="goal_description">Details</Label>
               <Textarea id="goal_description" rows={3} value={form.description || ""}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                placeholder="What does success look like, and how will supports help?" />
+                placeholder="Why it matters and what success looks like" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="goal_steps">Steps to get there</Label>
+              <Textarea id="goal_steps" rows={2} value={form.steps || ""}
+                onChange={(e) => setForm((f) => ({ ...f, steps: e.target.value }))}
+                placeholder="e.g. Practise the route with a worker, then go with the worker following, then on their own" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="goal_supports">How we support it</Label>
+              <Textarea id="goal_supports" rows={2} value={form.supports || ""}
+                onChange={(e) => setForm((f) => ({ ...f, supports: e.target.value }))}
+                placeholder="e.g. 2 hours a week community access (Core) and travel training (Capacity Building)" />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">

@@ -15,6 +15,7 @@ import { usePageRefresh } from '@/hooks/usePullToRefresh';
 import PullToRefresh from '@/components/mobile/PullToRefresh';
 import RosterAcknowledgements from '@/components/roster/RosterAcknowledgements';
 import CallInSickDialog from '@/components/portals/CallInSickDialog';
+import { canCallInSick } from '@/lib/sickWindow';
 
 export default function WorkerPortal({ user }) {
   const [shifts, setShifts] = useState(null);
@@ -86,6 +87,9 @@ export default function WorkerPortal({ user }) {
               <Button size="sm" className="border-0 bg-white/10 text-white hover:bg-white/20 hover:text-white" asChild>
                 <Link to="/policies"><BookOpen className="w-4 h-4" /> Policies</Link>
               </Button>
+              <Button size="sm" className="border-0 bg-white/10 text-white hover:bg-white/20 hover:text-white" asChild>
+                <Link to="/ndis-guide"><BookOpen className="w-4 h-4" /> NDIS guide</Link>
+              </Button>
               <Button size="sm" className="border-0 bg-white/10 text-white hover:bg-white/20 hover:text-white" onClick={() => setProfileOpen(true)}>
                 <UserRound className="w-4 h-4" /> My profile
               </Button>
@@ -151,8 +155,8 @@ export default function WorkerPortal({ user }) {
                         </Button>
                       )}
                       {!s.needs_replacement && s.status === 'scheduled' && (
-                        <Button size="sm" variant="outline" onClick={() => setSickFor(s)}>
-                          <ThermometerSun className="w-4 h-4 mr-1" /> Call in sick
+                        <Button size="sm" variant="outline" disabled={!canCallInSick(s.date)} title={canCallInSick(s.date) ? undefined : 'Opens 6 pm the night before. Apply for leave for anything earlier.'} onClick={() => setSickFor(s)}>
+                          <ThermometerSun className="w-4 h-4 mr-1" /> {canCallInSick(s.date) ? 'Call in sick' : 'Sick calls open 6 pm the night before'}
                         </Button>
                       )}
                       <Button size="sm" variant="outline" onClick={() => setNoteFor(s)}>
