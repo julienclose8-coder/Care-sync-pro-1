@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import AdminShell from "@/components/admin/AdminShell";
 import WorkerPortal from "@/components/portals/WorkerPortal";
 import ClientPortal from "@/components/portals/ClientPortal";
+import ClientPreview from "@/components/portals/ClientPreview";
 import PreviewSwitcher from "@/components/PreviewSwitcher";
 import RoleSettingsLink from '@/components/access/RoleSettingsLink';
 import { toast } from '@/components/ui/use-toast';
@@ -77,10 +78,10 @@ export default function Home() {
 
   // Real admin logins: pick Support Worker or Admin after signing in, no Preview bar
   if (!testAccount) {
-    if (portal !== 'worker' && portal !== 'admin') return <PortalChooser user={view.user} onChoose={choosePortal} />;
+    if (!['worker', 'admin', 'client'].includes(portal)) return <PortalChooser user={view.user} onChoose={choosePortal} />;
     return (
       <>
-        {portal === 'worker' ? <WorkerPortal user={view.user} /> : <AdminShell user={view.user} />}
+        {portal === 'worker' ? <WorkerPortal user={view.user} /> : portal === 'client' ? <ClientPreview /> : <AdminShell user={view.user} />}
         <SwitchPortalButton portal={portal} onClick={() => choosePortal(null)} />
       </>
     );
@@ -92,7 +93,7 @@ export default function Home() {
       {preview === "worker" && demoData?.worker ? (
         <WorkerPortal user={demoData.worker} />
       ) : preview === "client" && demoData?.client ? (
-        <ClientPortal user={demoData.clientUser} client={demoData.client} />
+        <ClientPortal preview user={demoData.clientUser} client={demoData.client} />
       ) : (
         <AdminShell user={view.user} />
       )}
