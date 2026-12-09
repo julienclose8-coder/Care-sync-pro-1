@@ -1,6 +1,6 @@
 import React from 'react';
 
-const LABEL = /^(Purpose|Scope|Policy|Procedure|Responsibilities|Meets|What we expect|Steps|Reportable incidents|Notifiable|Full policy|Support workers CAN|The NDIS WON'T pay for, and support workers must not do on a shift|Lawn mowing and gardening|Source|Testing|How testing is done|Consent and refusing a test|Keeping results private|After a non-negative or positive result|Getting help|Before workers help \(a manager checks\)|Workers must not|Storage|Smoking and vaping|Driving|PPE|Key external[^:]*):/;
+const LABEL = /^(Purpose|Scope|Policy|Procedure|Responsibilities|Meets|Never exempted|Worked example|What we expect|Steps|Reportable incidents|Notifiable|Full policy|Support workers CAN|The NDIS WON'T pay for, and support workers must not do on a shift|Lawn mowing and gardening|Source|Testing|How testing is done|Consent and refusing a test|Keeping results private|After a non-negative or positive result|Getting help|Before workers help \(a manager checks\)|Workers must not|Storage|Smoking and vaping|Driving|PPE|Key external[^:]*):/;
 
 // Shows a policy or procedure with its headings, numbered steps and bullets laid out.
 export default function PolicyContent({ text }) {
