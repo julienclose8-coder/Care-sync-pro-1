@@ -10,6 +10,8 @@ import { NOTE_CATEGORIES, BEHAVIOURAL_SUBTYPES, categoryLabel } from '@/componen
 import MobileSelect from '@/components/mobile/MobileSelect';
 import { toast } from '@/components/ui/use-toast';
 import { formatDate } from '@/lib/format';
+import { applyChecklistUpdates } from '@/lib/supportActivities';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function AiNoteAssistantDialog({ open, onOpenChange, client, clientName, shift, onSaved }) {
   const [category, setCategory] = useState('support');
@@ -21,12 +23,14 @@ export default function AiNoteAssistantDialog({ open, onOpenChange, client, clie
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [updates, setUpdates] = useState([]);
+  const { user } = useAuth();
   const scrollRef = useRef(null);
 
   useEffect(() => {
     if (open) {
       setCategory('support'); setSubtype('positive'); setPhase('setup');
-      setMessages([]); setInput(''); setDraft(''); setError('');
+      setMessages([]); setInput(''); setDraft(''); setError(''); setUpdates([]);
     }
   }, [open]);
 
@@ -40,6 +44,7 @@ export default function AiNoteAssistantDialog({ open, onOpenChange, client, clie
         client_id: client?.id, shift_id: shift?.id || '', messages: history,
       });
       setDraft(res.data.content || '');
+      setUpdates(Array.isArray(res.data.checklist_updates) ? res.data.checklist_updates : []);
       setPhase('review');
     } catch (err) {
       setError(err.response?.data?.error || 'Unable to generate the note.');
@@ -83,14 +88,17 @@ export default function AiNoteAssistantDialog({ open, onOpenChange, client, clie
         note_category: category, behavioural_subtype: category === 'behavioural' ? subtype : '',
         content: draft.trim(), status: 'draft',
       });
-      toast({ title: 'Draft saved', description: `${categoryLabel(category)} draft saved for you to review and edit.` });
+      let ticked = 0;
+      try { ticked = await applyChecklistUpdates(api, shift, updates, user); }
+      catch { toast({ title: 'Checklist not updated', description: 'The note was saved, but the shift checklist could not be updated. Tick it from the shift instead.' }); }
+      toast({ title: 'Draft saved', description: `${categoryLabel(category)} draft saved for you to review and edit.${ticked ? ' The shift checklist was updated from your answers.' : ''}` });
       await onSaved?.(); onOpenChange(false);
     } catch (err) {
       setError(err.response?.data?.error || 'Unable to save the note.');
     } finally { setSaving(false); }
   };
 
-  const restart = () => { setMessages([]); setDraft(''); setPhase('setup'); setError(''); setInput(''); };
+  const restart = () => { setUpdates([]); setMessages([]); setDraft(''); setPhase('setup'); setError(''); setInput(''); };
   const close = () => { if (!loading && !saving) onOpenChange(false); };
   const clientId = client?.id;
 
@@ -150,6 +158,12 @@ export default function AiNoteAssistantDialog({ open, onOpenChange, client, clie
           <div className="flex items-center gap-1.5"><Badge variant="secondary">{categoryLabel(category)}</Badge>{category === 'behavioural' && <Badge variant="outline">{subtype === 'positive' ? 'Positive' : 'Negative'}</Badge>}</div>
           <Label htmlFor="ai-note-draft">Draft note — review and edit before saving</Label>
           <Textarea id="ai-note-draft" value={draft} onChange={e => setDraft(e.target.value)} rows={8} maxLength={20000} className="min-h-[160px]" />
+          {updates.length > 0 && (
+            <div className="rounded-lg border bg-muted/30 p-3 text-sm space-y-1">
+              <p className="text-xs font-semibold text-muted-foreground">Shift checklist from your answers (saved with the note)</p>
+              {updates.map((u, i) => <p key={i} className={u.done ? '' : 'text-muted-foreground'}>{u.done ? '✓' : '✗'} {u.item}{!u.done && u.reason ? ` (${u.reason})` : ''}</p>)}
+            </div>
+          )}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex items-center justify-between gap-2">
             <Button variant="outline" onClick={restart} disabled={saving}><RotateCcw className="mr-1 h-4 w-4" />Start over</Button>

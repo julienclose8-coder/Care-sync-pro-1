@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import CareNotesWorkspace from '@/components/notes/CareNotesWorkspace';
 import HazardsPanel from '@/components/hazards/HazardsPanel';
+import EquipmentPanel from '@/components/activities/EquipmentPanel';
 import MedicationsPanel from '@/components/clients/MedicationsPanel';
 import { DisabilityNeedsView } from '@/components/clients/DisabilityNeedsEditor';
 import HouseCheckPanel from '@/components/hazards/HouseCheckPanel';
@@ -130,6 +131,7 @@ export default function ClientInfoDialog({ client, onOpenChange }) {
 
               <TabsContent value="safety" className="mt-0 focus-visible:outline-none focus-visible:ring-0 space-y-4">
                 <HazardsPanel clientId={client.id} />
+                <EquipmentPanel clientId={client.id} />
                 {showHouseCheck && <HouseCheckPanel clientId={client.id} />}
                 {!showHouseCheck && <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Home className="h-3.5 w-3.5" />No home visits, so there is no house check for this client.</p>}
               </TabsContent>

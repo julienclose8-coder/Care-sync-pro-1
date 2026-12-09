@@ -88,3 +88,53 @@ export const checklistItems = (activity, record) => {
   for (const item of saved) if (!current.includes(item.label) && (item.done || item.reason)) items.push({ ...item, removed: true });
   return items;
 };
+
+// Client equipment and PPE. "owner" says whose it is.
+export const EQUIPMENT_KINDS = [
+  { key: 'mobility', label: 'Mobility (wheelchair, walker)' },
+  { key: 'transfer', label: 'Transfers (hoist, slide sheet)' },
+  { key: 'communication', label: 'Communication (device, AAC, picture cards)' },
+  { key: 'personal_care', label: 'Personal care (shower chair, continence aids)' },
+  { key: 'ppe', label: 'PPE (gloves, mask, apron)' },
+  { key: 'other', label: 'Other' },
+];
+export const EQUIPMENT_OWNERS = [
+  { key: 'participant', label: 'Participant’s own' },
+  { key: 'provider', label: 'Ours (provider’s)' },
+  { key: 'worker', label: 'Worker brings it' },
+];
+export const equipmentKind = (key) => EQUIPMENT_KINDS.find((k) => k.key === key) || EQUIPMENT_KINDS[EQUIPMENT_KINDS.length - 1];
+export const equipmentOwner = (key) => EQUIPMENT_OWNERS.find((k) => k.key === key) || EQUIPMENT_OWNERS[0];
+
+// Apply the AI note helper's answers to the shift's saved checklists. Only items
+// that are not already ticked change. Returns the number of checklists saved.
+export async function applyChecklistUpdates(api, shift, updates, user) {
+  if (!shift?.id || !updates?.length) return 0;
+  const [activities, records] = await Promise.all([
+    api.entities.ClientSupportActivity.filter({ client_id: shift.client_id }),
+    api.entities.ShiftActivityChecklist.filter({ shift_id: shift.id }),
+  ]);
+  let saved = 0;
+  for (const activityId of [...new Set(updates.map((u) => u.activity_id))]) {
+    const activity = activities.find((a) => a.id === activityId);
+    if (!activity) continue;
+    const record = records.find((r) => r.activity_id === activityId) || null;
+    const now = new Date().toISOString();
+    const items = checklistItems(activity, record).map((item) => {
+      const u = updates.find((x) => x.activity_id === activityId && x.item === item.label);
+      if (!u || item.done) return item;
+      return { ...item, done: !!u.done, done_at: u.done ? now : '', reason: u.done ? '' : u.reason || item.reason || '' };
+    });
+    const live = items.filter((i) => !i.removed);
+    const payload = {
+      shift_id: shift.id, client_id: shift.client_id, activity_id: activity.id, activity_name: activity.name, support_type: activity.support_type || '',
+      items: items.map(({ label, done, done_at, reason, removed }) => ({ label, done: !!done, done_at: done_at || '', reason: reason || '', ...(removed ? { removed: true } : {}) })),
+      done_count: live.filter((i) => i.done).length, total_count: live.length,
+      completed_by_name: user?.full_name || user?.email || record?.completed_by_name || '',
+    };
+    if (record?.id) await api.entities.ShiftActivityChecklist.update(record.id, payload);
+    else await api.entities.ShiftActivityChecklist.create(payload);
+    saved += 1;
+  }
+  return saved;
+}

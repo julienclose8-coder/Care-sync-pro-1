@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { api } from '@/api/client';
-import { HeartHandshake, LogIn, LogOut, Loader2, FileText, UserRound, BookOpen, ThermometerSun, Siren } from "lucide-react";
+import { HeartHandshake, LogIn, LogOut, Loader2, FileText, UserRound, BookOpen, ThermometerSun, Siren, Sparkles } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,7 @@ import RosterAcknowledgements from '@/components/roster/RosterAcknowledgements';
 import CallInSickDialog from '@/components/portals/CallInSickDialog';
 import { canCallInSick } from '@/lib/sickWindow';
 import ShiftActivityBubbles from '@/components/activities/ShiftActivityBubbles';
+import AiNoteAssistantDialog from '@/components/notes/AiNoteAssistantDialog';
 
 export default function WorkerPortal({ user }) {
   const [shifts, setShifts] = useState(null);
@@ -29,6 +30,7 @@ export default function WorkerPortal({ user }) {
   const [clockBusy, setClockBusy] = useState(false);
   const [clockError, setClockError] = useState('');
   const [sickFor, setSickFor] = useState(null);
+  const [aiFor, setAiFor] = useState(null);
   const [activities, setActivities] = useState([]);
   const [checklists, setChecklists] = useState([]);
 
@@ -172,6 +174,11 @@ export default function WorkerPortal({ user }) {
                           <ThermometerSun className="w-4 h-4 mr-1" /> {canCallInSick(s.date) ? 'Call in sick' : 'Sick calls open 6 pm the night before'}
                         </Button>
                       )}
+                      {s.date <= today && (
+                        <Button size="sm" variant="outline" onClick={() => setAiFor(s)}>
+                          <Sparkles className="w-4 h-4 mr-1" /> AI note
+                        </Button>
+                      )}
                       <Button size="sm" variant="outline" onClick={() => setNoteFor(s)}>
                         <FileText className="w-4 h-4 mr-1" /> {notesByShift[s.id] ? "Edit note" : "Add note"}
                       </Button>
@@ -226,6 +233,14 @@ export default function WorkerPortal({ user }) {
           clientName={noteFor ? clientMap[noteFor.client_id]?.full_name || "Client" : ""}
           existing={noteFor ? notesByShift[noteFor.id] : null}
           user={user}
+          onSaved={load}
+        />
+        <AiNoteAssistantDialog
+          open={!!aiFor}
+          onOpenChange={(open) => !open && setAiFor(null)}
+          shift={aiFor}
+          client={aiFor ? clientMap[aiFor.client_id] || { id: aiFor.client_id } : null}
+          clientName={aiFor ? clientMap[aiFor.client_id]?.full_name || "Client" : ""}
           onSaved={load}
         />
         <CallInSickDialog
