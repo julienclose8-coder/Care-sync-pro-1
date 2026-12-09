@@ -2,7 +2,7 @@ import { createAppClient } from '../../_shared/server.ts';
 import { RATIOS } from '../../_shared/ratios.ts';
 import { validDate, rosterError, rosterLocked, validateRosterShift, saveRosterChange, recordShiftHistory } from '../../_shared/rosterChanges.ts';
 
-const fields = ['client_id', 'worker_id', 'date', 'start_time', 'end_time', 'service_type', 'support_setting', 'centre_name', 'centre_address', 'is_sleepover', 'sleep_start', 'sleep_end', 'goal_ids', 'activity_ids', 'recurrence_series_id', 'recurrence_mode', 'recurrence_end_date', 'recurrence_week_count', 'status', 'notes', 'support_ratio'];
+const fields = ['client_id', 'worker_id', 'date', 'start_time', 'end_time', 'service_type', 'support_setting', 'centre_name', 'centre_address', 'is_sleepover', 'sleep_start', 'sleep_end', 'goal_ids', 'activity_ids', 'recurrence_series_id', 'recurrence_mode', 'recurrence_end_date', 'recurrence_week_count', 'status', 'notes', 'support_ratio', 'work_km', 'sleepover_disturbed_minutes', 'cancellation_pay'];
 async function handler(req: Request) {
   try {
     const app = createAppClient(req), user = await app.auth.me();
@@ -29,6 +29,9 @@ async function handler(req: Request) {
       else if (key === 'activity_ids') { if (!Array.isArray(value) || value.length > 100 || value.some(id => typeof id !== 'string' || id.length > 100)) throw rosterError('Choose valid support activities.'); }
       else if (key === 'is_sleepover') { if (typeof value !== 'boolean') throw rosterError('Choose a valid sleepover setting.'); }
       else if (key === 'support_ratio') { if (!RATIOS.includes(value as string)) throw rosterError('Choose a support ratio from 1:1 to 1:5.'); }
+      else if (key === 'work_km') { if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 5000) throw rosterError('Enter kilometres between 0 and 5000.'); }
+      else if (key === 'sleepover_disturbed_minutes') { if (!Number.isInteger(value) || value < 0 || value > 720) throw rosterError('Enter minutes worked during the sleepover between 0 and 720.'); }
+      else if (key === 'cancellation_pay') { if (!['', 'pay', 'make_up', 'other_work', 'not_payable'].includes(value as string)) throw rosterError('Choose how the cancelled shift is paid.'); }
       else if (key === 'recurrence_week_count') { if (!Number.isInteger(value) || value < 1 || value > 104) throw rosterError('Choose up to 104 recurring weeks.'); }
       else if (typeof value !== 'string' || value.length > (key === 'notes' ? 20000 : 300)) throw rosterError(`Check the ${key.replaceAll('_', ' ')}.`);
     }

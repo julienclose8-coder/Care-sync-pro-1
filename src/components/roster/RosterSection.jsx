@@ -13,6 +13,8 @@ import PullToRefresh from '@/components/mobile/PullToRefresh';
 import useAdminViewState from '@/hooks/useAdminViewState';
 import useOptimisticRosterStatus from '@/hooks/useOptimisticRosterStatus';
 import { rosterState } from '@/lib/rosterState';
+import { AWARD, rosterAwardWarnings } from '@/lib/payroll';
+import { addDays, format, parseISO } from 'date-fns';
 
 export default function RosterSection({ data, onChanged }) {
   const { clients, workers } = data;
@@ -44,6 +46,28 @@ export default function RosterSection({ data, onChanged }) {
 
   const today = todayStr();
   const unassignedCount = shifts.filter((shift) => shift.status === "scheduled" && shift.date >= today && !shift.worker_id).length;
+
+  // SCHADS cl 25.5: post rosters 2 weeks ahead; check the next fortnight against the award.
+  const postBy = format(addDays(parseISO(today), AWARD.rosterPostDays), "yyyy-MM-dd");
+  const fortnight = shifts.filter((shift) => shift.status === "scheduled" && shift.date >= today && shift.date <= postBy);
+  const unassignedFortnight = fortnight.filter((shift) => !shift.worker_id).length;
+  const awardIssues = useMemo(() => {
+    const seen = new Set();
+    const issues = [];
+    for (const shift of fortnight) {
+      if (!shift.worker_id) continue;
+      const worker = (workers || []).find((w) => w.id === shift.worker_id) || {};
+      const same = shifts.filter((other) => other.worker_id === shift.worker_id);
+      for (const message of rosterAwardWarnings(shift, same, worker)) {
+        if (message.includes("public holiday") || message.startsWith("This makes a broken shift (1")) continue;
+        const key = `${shift.worker_id} ${message}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        issues.push({ id: `${shift.id}-${issues.length}`, text: `${shift.worker_name || "Worker"}, ${formatDate(shift.date)}: ${message}` });
+      }
+    }
+    return issues;
+  }, [shifts, workers, today]);
 
   const fetchInsights = async () => {
     setInsightLoading(true);
@@ -93,6 +117,19 @@ export default function RosterSection({ data, onChanged }) {
           <p className="text-sm font-semibold">{unassignedCount} upcoming shift{unassignedCount === 1 ? " is" : "s are"} not assigned to a worker.</p>
         </div>
       )}
+
+      <details className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900" data-award-roster-check>
+        <summary className="cursor-pointer text-sm font-semibold">
+          SCHADS Award roster check · {awardIssues.length ? `${awardIssues.length} to fix in the next 2 weeks` : "no issues in the next 2 weeks"}
+          {unassignedFortnight ? ` · ${unassignedFortnight} unassigned` : ""}
+        </summary>
+        <p className="mt-2 text-xs">Post the roster for every day up to {formatDate(postBy)} now (at least 2 weeks ahead). Changes need 7 days&apos; notice unless the worker agrees, it&apos;s a swap they asked for, or you are covering sickness or an emergency.</p>
+        {awardIssues.length > 0 && (
+          <ul className="mt-2 space-y-1 text-xs list-disc pl-4">
+            {awardIssues.slice(0, 20).map((issue) => <li key={issue.id}>{issue.text}</li>)}
+          </ul>
+        )}
+      </details>
 
       <div className="rounded-2xl border bg-gradient-to-br from-teal-50 to-card p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
