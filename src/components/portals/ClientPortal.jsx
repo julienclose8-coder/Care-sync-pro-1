@@ -38,7 +38,9 @@ function InfoRow({ icon: Icon, label, value }) {
 
 }
 
-export default function ClientPortal({ user, client }) {
+// preview: an admin looking at this client's view. Buttons and forms in the
+// tabs are switched off so nothing is sent; the tabs themselves still work.
+export default function ClientPortal({ user, client, preview = false }) {
   const [shifts, setShifts] = useState(null);
   const [invoices, setInvoices] = useState(null);
   const [requests, setRequests] = useState(null);
@@ -100,7 +102,7 @@ export default function ClientPortal({ user, client }) {
               <h1 className="font-heading text-2xl md:text-3xl font-extrabold leading-tight">Welcome back, {firstName}</h1>
             </div>
           </div>
-          <Button size="sm" className="border-0 bg-white/15 text-white hover:bg-white/25 hover:text-white" onClick={() => api.auth.logout()}>
+          <Button size="sm" className="border-0 bg-white/15 text-white hover:bg-white/25 hover:text-white" disabled={preview} onClick={() => api.auth.logout()}>
             <LogOut className="w-4 h-4" /> Sign out
           </Button>
         </div>
@@ -129,7 +131,7 @@ export default function ClientPortal({ user, client }) {
             <TabsTrigger value="invoices" className="py-2 rounded-lg">My charges</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="supports" className="space-y-6">
+          <TabsContent value="supports" className="space-y-6"><fieldset disabled={preview} className="contents">
             <div className="flex flex-wrap gap-2">
               <Button size="sm" onClick={() => setRequestType("new")}>
                 <Plus className="w-4 h-4" /> Request new support
@@ -198,9 +200,9 @@ export default function ClientPortal({ user, client }) {
                 </div>
               }
             </section>
-          </TabsContent>
+          </fieldset></TabsContent>
 
-          <TabsContent value="visits" className="space-y-2">
+          <TabsContent value="visits" className="space-y-2"><fieldset disabled={preview} className="contents">
             <h2 className="font-heading font-bold text-lg">{upcomingLabel}</h2>
             {upcoming.length === 0 ?
             <p className="border border-dashed rounded-xl py-10 text-center text-sm text-muted-foreground bg-white">
@@ -226,9 +228,9 @@ export default function ClientPortal({ user, client }) {
                 </Card>
             )
             }
-          </TabsContent>
+          </fieldset></TabsContent>
 
-          <TabsContent value="invoices" className="space-y-2">
+          <TabsContent value="invoices" className="space-y-2"><fieldset disabled={preview} className="contents">
             <p className="text-xs text-muted-foreground">
               Charges are billed to your funding — there's nothing to pay here.
             </p>
@@ -248,9 +250,9 @@ export default function ClientPortal({ user, client }) {
                 </div>
             )
             }
-          </TabsContent>
+          </fieldset></TabsContent>
 
-          <TabsContent value="profile">
+          <TabsContent value="profile"><fieldset disabled={preview} className="contents">
             <Card className="border shadow-sm">
               <CardContent className="p-5 space-y-4">
                 <h2 className="font-heading font-bold text-lg">My profile</h2>
@@ -262,7 +264,7 @@ export default function ClientPortal({ user, client }) {
                 <div className="border-t pt-3"><DeleteAccountButton /></div>
               </CardContent>
             </Card>
-          </TabsContent>
+          </fieldset></TabsContent>
         </Tabs>
 
         <ComplaintPortalLink type="external" />
