@@ -48,7 +48,7 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
     setSaving(true);
     try {
       const worker = (workers || []).find((w) => w.id === form.worker_id);
-      const { recurrence_count, id, created_date, updated_date, created_by_id, group_client_ids, ...storedForm } = form;
+      const { recurrence_count, id, created_date, updated_date, created_by_id, group_client_ids, centre_id, ...storedForm } = form;
       if (storedForm.support_setting !== "centre_based") { storedForm.centre_name = ""; storedForm.centre_address = ""; }
       if (!storedForm.is_sleepover) { storedForm.sleep_start = ""; storedForm.sleep_end = ""; }
       const dates = [form.date];
