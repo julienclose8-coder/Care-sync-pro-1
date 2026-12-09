@@ -4,13 +4,14 @@ import { api } from '@/api/client';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Pencil, Phone, Mail, MapPin, CalendarDays, HeartPulse, Sparkles, ShieldAlert, UserRound, ClipboardCheck, GraduationCap, Home, Target, NotebookPen, Receipt, CalendarClock, UsersRound, ChevronRight, AlertTriangle, Accessibility, Pill, FileText } from "lucide-react";
+import { ArrowLeft, Pencil, Phone, Mail, MapPin, CalendarDays, HeartPulse, Sparkles, ShieldAlert, UserRound, ClipboardCheck, GraduationCap, Home, Target, NotebookPen, Receipt, CalendarClock, UsersRound, ChevronRight, AlertTriangle, Accessibility, Pill, FileText, ListChecks } from "lucide-react";
 import ClientForm from "@/components/clients/ClientForm";
 import GoalsCard from "@/components/clients/GoalsCard";
 import MedicationsPanel from "@/components/clients/MedicationsPanel";
 import DisabilityPanel from "@/components/clients/DisabilityPanel";
 import HomeSafetyCard from "@/components/clients/HomeSafetyCard";
 import HazardsPanel from "@/components/hazards/HazardsPanel";
+import SupportActivitiesPanel from "@/components/activities/SupportActivitiesPanel";
 import HouseCheckPanel from "@/components/hazards/HouseCheckPanel";
 import NotesCard from "@/components/clients/NotesCard";
 import SupportsCard from "@/components/clients/SupportsCard";
@@ -72,6 +73,7 @@ function ProfileCard({ client }) {
 const SECTIONS = [
   { key: "onboarding", label: "Onboarding", icon: ClipboardCheck },
   { key: "supports", label: "Supports & shifts", icon: CalendarClock },
+  { key: "activities", label: "Support activities & checklists", icon: ListChecks },
   { key: "team", label: "Support team", icon: UsersRound },
   { key: "disability", label: "Disability & support needs", icon: Accessibility },
   { key: "medication", label: "Medication", icon: Pill },
@@ -149,6 +151,7 @@ export default function ClientDetail() {
             <div className="max-w-3xl space-y-4">
               {section === "onboarding" && <ClientOnboardingCard client={client} onSaved={loadCore} />}
               {section === "supports" && <SupportsCard client={client} workers={workers} shifts={shifts} onChanged={loadCore} />}
+              {section === "activities" && <SupportActivitiesPanel clientId={client.id} />}
               {section === "team" && <SupportTeamCard client={client} shifts={shifts} workers={workers} onChanged={loadCore} />}
               {section === "disability" && <DisabilityPanel client={client} onChanged={loadCore} />}
               {section === "medication" && <MedicationsPanel client={client} canEdit onChanged={loadCore} />}
