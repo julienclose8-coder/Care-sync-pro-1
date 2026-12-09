@@ -43,6 +43,10 @@ export const ACTIVITY_TEMPLATES = [
     checklist: ['Showering or bathing', 'Dressing', 'Grooming (hair, teeth, shaving)', 'Toileting support', 'Skin checked and any concerns reported'],
   },
   {
+    name: 'Going to the pool', icon: 'exercise', support_type: 'Access community, social and recreational activities', what_to_wear: 'Swimmers, towel, thongs, sunscreen and a hat',
+    checklist: ['Swimming bag packed (swimmers, towel, sunscreen)', 'Changed and showered', 'Supervised in and around the water', 'Wet things packed to take home'],
+  },
+  {
     name: 'Social and community', icon: 'social', support_type: 'Access community, social and recreational activities',
     checklist: ['Activity agreed with the client', 'Transport arranged', 'Client took part in the activity', 'Home safely at the end'],
   },

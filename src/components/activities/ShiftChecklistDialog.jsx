@@ -52,6 +52,7 @@ export default function ShiftChecklistDialog({ open, onOpenChange, shift, activi
           <DialogDescription>{formatDate(shift.date)}{activity.support_type ? ` · ${activity.support_type}` : ''}</DialogDescription>
         </DialogHeader>
         {activity.description && <p className="rounded-lg bg-muted px-3 py-2 text-sm whitespace-pre-wrap">{activity.description}</p>}
+        {activity.what_to_wear && <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm whitespace-pre-wrap"><span className="font-medium">What to wear or bring: </span>{activity.what_to_wear}</p>}
         {items.length === 0 ? <p className="text-sm text-muted-foreground">No checklist items set up for this activity yet.</p> : (
           <ul className="space-y-2">
             {items.map((item, i) => (

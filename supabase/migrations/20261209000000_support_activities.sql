@@ -10,6 +10,7 @@ create table if not exists public.client_support_activities (
   support_type text default '',
   icon text default '',
   description text default '',
+  what_to_wear text default '',
   checklist jsonb not null default '[]'::jsonb,
   sort_order integer not null default 0,
   active boolean not null default true,
@@ -37,6 +38,9 @@ create table if not exists public.shift_activity_checklists (
   organisation_id uuid not null default private.my_organisation_id() references public.organisations(id) on delete restrict,
   unique (shift_id, activity_id)
 );
+
+-- Recommended uniform / what to wear or bring (e.g. swimmers for the pool).
+alter table public.client_support_activities add column if not exists what_to_wear text default '';
 
 -- Which activities a shift covers. Empty means all of the client's activities.
 alter table public.shifts add column if not exists activity_ids text[];
