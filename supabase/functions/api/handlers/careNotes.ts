@@ -31,7 +31,11 @@ async function handler(req: Request) {
     if (body.action === 'list') {
       const notes = await service.CareNote.filter({ client_id: clientId }, '-created_date', 200);
       const visible = notes.filter(n => n.note_category !== 'locked_concern' || n.author_id === user.id);
-      return Response.json({ notes: visible.map(n => ({ ...n, can_manage: admin || n.author_id === user.id })), client_name: client.full_name, limited: notes.length === 200 });
+      // Incident reports that link to these notes (managers see all; workers their own).
+      // The incident_reports table may not exist yet, so this is best effort.
+      const incidents = await service.IncidentReport.filter(admin ? { client_id: clientId } : { client_id: clientId, reporter_id: user.id }, '-occurred_at', 100).catch(() => []);
+      const incidentsFor = id => incidents.filter(r => (r.linked_note_ids || []).includes(id)).map(r => ({ id: r.id, reference: r.reference }));
+      return Response.json({ notes: visible.map(n => ({ ...n, linked_note_ids: n.linked_note_ids || [], incidents: incidentsFor(n.id), can_manage: admin || n.author_id === user.id })), client_name: client.full_name, limited: notes.length === 200 });
     }
     if (body.action === 'delete') {
       if (!existing) return fail('Choose a note to delete.');
@@ -50,6 +54,13 @@ async function handler(req: Request) {
     }
     const status = ['draft', 'final'].includes(body.status) ? body.status : (existing?.status || 'final');
     const payload = { content, note_category: body.note_category, status };
+    // Links to other notes about the same participant (for example another worker's
+    // note about the same personal care). Only sent by the app when links are used.
+    if (Array.isArray(body.linked_note_ids)) {
+      const wanted = [...new Set(body.linked_note_ids.filter(id => typeof id === 'string' && id.length <= 100 && id !== existing?.id))].slice(0, 20);
+      const found = wanted.length ? await service.CareNote.filter({ id: { $in: wanted }, client_id: clientId }, '-created_date', 20) : [];
+      payload.linked_note_ids = found.filter(n => n.note_category !== 'locked_concern').map(n => n.id);
+    }
     if (body.note_category === 'behavioural') {
       if (!['positive', 'negative'].includes(body.behavioural_subtype)) return fail('Choose a positive or negative behaviour subtype.');
       payload.behavioural_subtype = body.behavioural_subtype;

@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatDate, formatTime, todayStr } from "@/lib/format";
 import DashboardRoster from '@/components/roster/DashboardRoster';
+import IncidentAlerts from '@/components/incidents/IncidentAlerts';
 
 const STATUS_STYLES = {
   scheduled: "bg-primary/10 text-primary",
@@ -34,6 +35,8 @@ export default function Overview({ data, onNavigate, onChanged }) {
         <h1 className="font-heading text-2xl md:text-3xl font-extrabold tracking-tight">Welcome back</h1>
         <p className="text-muted-foreground mt-1">Here's what's happening across your service.</p>
       </div>
+
+      <IncidentAlerts />
 
       <div className="grid gap-4 sm:grid-cols-3">
         {stats.map(({ label, value, icon: Icon, hint }) => (
