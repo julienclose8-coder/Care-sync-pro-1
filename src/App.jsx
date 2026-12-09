@@ -23,6 +23,7 @@ const WorkerTimesheet = lazy(() => import('@/pages/WorkerTimesheet'));
 const PolicyDocuments = lazy(() => import('@/pages/PolicyDocuments'));
 const Storage = lazy(() => import('@/pages/Storage'));
 const Complaints = lazy(() => import('@/pages/Complaints'));
+const Incidents = lazy(() => import('@/pages/Incidents'));
 const StaffAccess = lazy(() => import('@/pages/StaffAccess'));
 const Organisation = lazy(() => import('@/pages/Organisation'));
 const Settings = lazy(() => import('@/pages/Settings'));
@@ -72,6 +73,7 @@ const AuthenticatedApp = () => {
         <Route path="/policies" element={<PolicyDocuments />} />
         <Route path="/storage" element={<Storage />} />
         <Route path="/complaints" element={<Complaints />} />
+        <Route path="/incidents" element={<Incidents />} />
         <Route path="/staff-access" element={<StaffAccess />} />
         <Route path="/organisation" element={<Organisation />} />
         <Route path="/settings" element={<Settings />} />
