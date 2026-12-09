@@ -10,7 +10,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2, X } from 'lucide-react';
 import { ACTIVITY_ICONS, cleanChecklist } from '@/lib/supportActivities';
 import { NDIS_SUPPORT_TYPES } from '@/lib/ndis';
 
-const blank = { name: '', icon: 'other', support_type: '', description: '', checklist: [''] };
+const blank = { name: '', icon: 'other', support_type: '', description: '', what_to_wear: '', checklist: [''] };
 
 export default function SupportActivityForm({ open, activity, clientId, onOpenChange, onSaved }) {
   const [form, setForm] = useState(blank);
@@ -22,7 +22,7 @@ export default function SupportActivityForm({ open, activity, clientId, onOpenCh
     if (!open) return;
     setError(''); setConfirmRemove(false);
     const list = Array.isArray(activity?.checklist) && activity.checklist.length ? activity.checklist : [''];
-    setForm({ ...blank, ...activity, description: activity?.description || '', support_type: activity?.support_type || '', checklist: list });
+    setForm({ ...blank, ...activity, description: activity?.description || '', what_to_wear: activity?.what_to_wear || '', support_type: activity?.support_type || '', checklist: list });
   }, [open, activity]);
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
@@ -41,7 +41,7 @@ export default function SupportActivityForm({ open, activity, clientId, onOpenCh
     try {
       const payload = {
         client_id: clientId, name: form.name.trim(), icon: form.icon || 'other', support_type: form.support_type || '',
-        description: form.description.trim(), checklist: cleanChecklist(form.checklist), sort_order: form.sort_order ?? 0, active: true,
+        description: form.description.trim(), what_to_wear: form.what_to_wear.trim(), checklist: cleanChecklist(form.checklist), sort_order: form.sort_order ?? 0, active: true,
       };
       if (activity?.id) await api.entities.ClientSupportActivity.update(activity.id, payload);
       else await api.entities.ClientSupportActivity.create(payload);
@@ -92,6 +92,11 @@ export default function SupportActivityForm({ open, activity, clientId, onOpenCh
           <div className="space-y-1.5">
             <Label htmlFor="activity-description">How this client likes it done</Label>
             <Textarea id="activity-description" rows={2} value={form.description} onChange={(e) => set({ description: e.target.value })} placeholder="e.g. Jake works Tuesdays at the café. Drop off at the back door at 8:45." />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="activity-wear">Recommended uniform / what to wear or bring</Label>
+            <Textarea id="activity-wear" rows={2} value={form.what_to_wear} onChange={(e) => set({ what_to_wear: e.target.value })} placeholder="e.g. Swimmers, towel, thongs, sunscreen and a hat" />
+            <p className="text-xs text-muted-foreground">Workers see this on a &quot;What to wear&quot; button on the shift.</p>
           </div>
           <div className="space-y-2">
             <Label>Checklist</Label>
