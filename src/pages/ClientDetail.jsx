@@ -12,6 +12,7 @@ import DisabilityPanel from "@/components/clients/DisabilityPanel";
 import HomeSafetyCard from "@/components/clients/HomeSafetyCard";
 import HazardsPanel from "@/components/hazards/HazardsPanel";
 import SupportActivitiesPanel from "@/components/activities/SupportActivitiesPanel";
+import EquipmentPanel from "@/components/activities/EquipmentPanel";
 import HouseCheckPanel from "@/components/hazards/HouseCheckPanel";
 import NotesCard from "@/components/clients/NotesCard";
 import SupportsCard from "@/components/clients/SupportsCard";
@@ -77,6 +78,7 @@ const SECTIONS = [
   { key: "team", label: "Support team", icon: UsersRound },
   { key: "disability", label: "Disability & support needs", icon: Accessibility },
   { key: "medication", label: "Medication", icon: Pill },
+  { key: "equipment", label: "Equipment & PPE", icon: Accessibility },
   { key: "goals", label: "Goals", icon: Target },
   { key: "notes", label: "Notes", icon: NotebookPen },
   { key: "billing", label: "Billing", icon: Receipt },
@@ -152,6 +154,7 @@ export default function ClientDetail() {
               {section === "onboarding" && <ClientOnboardingCard client={client} onSaved={loadCore} />}
               {section === "supports" && <SupportsCard client={client} workers={workers} shifts={shifts} onChanged={loadCore} />}
               {section === "activities" && <SupportActivitiesPanel clientId={client.id} />}
+              {section === "equipment" && <EquipmentPanel clientId={client.id} canEdit />}
               {section === "team" && <SupportTeamCard client={client} shifts={shifts} workers={workers} onChanged={loadCore} />}
               {section === "disability" && <DisabilityPanel client={client} onChanged={loadCore} />}
               {section === "medication" && <MedicationsPanel client={client} canEdit onChanged={loadCore} />}
