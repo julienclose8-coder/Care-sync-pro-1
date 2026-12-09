@@ -20,6 +20,10 @@ const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 let serviceClient: SupabaseClient | null = null;
 const service = () => (serviceClient ??= createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } }));
 
+// Supabase Auth admin calls (invites, password emails). Server-side only.
+export const authAdmin = () => service().auth.admin;
+export const authService = () => service().auth;
+
 export type AppUser = { id: string; email: string; full_name: string; role: string; is_owner?: boolean; organisation_id?: string | null; is_platform_admin?: boolean; [key: string]: unknown };
 
 export const platformEntities = () => createEntities(service(), { platform: true });

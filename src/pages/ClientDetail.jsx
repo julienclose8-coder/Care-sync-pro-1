@@ -24,6 +24,7 @@ import ClientSettingDialog from "@/components/clients/ClientSettingDialog";
 import SupportLocationSummary from "@/components/supports/SupportLocationSummary";
 import { CLIENT_SETTINGS, hasHome, supportSetting } from "@/lib/supportSettings";
 import ClientOnboardingCard from '@/components/clients/ClientOnboardingCard';
+import InviteClientButton from "@/components/clients/InviteClientButton";
 import ArchiveClientButton from '@/components/clients/ArchiveClientButton';
 import { usePageRefresh } from '@/hooks/usePullToRefresh';
 
@@ -144,7 +145,7 @@ export default function ClientDetail() {
             </div>
             <div className="flex flex-wrap gap-2">
               <ClientSettingDialog client={client} onSaved={loadCore} />
-              <Button variant="outline" onClick={() => setFormOpen(true)}><Pencil className="w-4 h-4 mr-1.5" /> Edit profile</Button>
+              <InviteClientButton client={client} /><Button variant="outline" onClick={() => setFormOpen(true)}><Pencil className="w-4 h-4 mr-1.5" /> Edit profile</Button>
               <ArchiveClientButton client={client} onSaved={loadCore} />
             </div>
           </div>

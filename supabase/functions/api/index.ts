@@ -9,6 +9,7 @@ import complaints from './handlers/complaints.ts';
 import deleteOwnAccount from './handlers/deleteOwnAccount.ts';
 import findReplacement from './handlers/findReplacement.ts';
 import incidents from './handlers/incidents.ts';
+import inviteClient from './handlers/inviteClient.ts';
 import getClientTeam from './handlers/getClientTeam.ts';
 import moveRosterShift from './handlers/moveRosterShift.ts';
 import organisations from './handlers/organisations.ts';
@@ -29,6 +30,7 @@ const handlers: Record<string, (req: Request) => Promise<Response>> = {
   deleteOwnAccount,
   findReplacement,
   incidents,
+  inviteClient,
   getClientTeam,
   moveRosterShift,
   organisations,
