@@ -11,6 +11,7 @@ import LeaveRequestDialog from '@/components/leave/LeaveRequestDialog';
 import MyClientsSection from "@/components/portals/MyClientsSection";
 import { Link } from 'react-router-dom';
 import ComplaintPortalLink from '@/components/complaints/ComplaintPortalLink';
+import IncidentReportLink from '@/components/incidents/IncidentReportLink';
 import { usePageRefresh } from '@/hooks/usePullToRefresh';
 import PullToRefresh from '@/components/mobile/PullToRefresh';
 import RosterAcknowledgements from '@/components/roster/RosterAcknowledgements';
@@ -126,6 +127,7 @@ export default function WorkerPortal({ user }) {
 
       <PullToRefresh as="main" onRefresh={load} className="max-w-4xl mx-auto p-4 md:p-8 space-y-8">
         <RosterAcknowledgements workerId={user.id} onChanged={load} />
+        <IncidentReportLink />
         <Button variant="outline" className="w-full sm:w-auto whitespace-normal" onClick={() => setLeaveOpen(true)}>Apply for leave / unavailability</Button>
         <section>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3"><h2 className="font-heading font-bold text-lg">Upcoming shifts</h2><Button asChild variant="outline"><Link to={`/timesheet?worker_id=${encodeURIComponent(user.id)}`}>My timesheet</Link></Button></div>
