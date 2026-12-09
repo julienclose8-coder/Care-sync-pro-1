@@ -17,6 +17,7 @@ export const TABLES = {
   CareNote: 'care_notes',
   Client: 'clients',
   ClientHazard: 'client_hazards',
+  ClientSupportActivity: 'client_support_activities',
   CentreProgram: 'centre_programs',
   Complaint: 'complaints',
   DayCentre: 'day_centres',
@@ -29,6 +30,7 @@ export const TABLES = {
   RoleActivation: 'role_activations',
   RosterAcknowledgement: 'roster_acknowledgements',
   Shift: 'shifts',
+  ShiftActivityChecklist: 'shift_activity_checklists',
   ShiftHistory: 'shift_histories',
   StaffAccessAssignment: 'staff_access_assignments',
   SupportRequest: 'support_requests',
@@ -88,7 +90,7 @@ const UUID_COLUMNS = { profiles: new Set(['id']) };
 // { col: { $in: [...] } } means "contains any of these", as before.
 const ARRAY_COLUMNS = {
   profiles: ['trainings'], clients: ['training_requirements'], invoices: ['shift_ids', 'worker_ids'],
-  shifts: ['goal_ids'], workers: ['trainings'], worker_leave_requests: ['worker_ids'],
+  shifts: ['goal_ids', 'activity_ids'], workers: ['trainings'], worker_leave_requests: ['worker_ids'],
 };
 const arrayLiteral = list => `{${list.map(quote).join(',')}}`;
 const NOTHING = 'id.is.null';

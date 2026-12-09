@@ -92,7 +92,7 @@ export async function saveRosterChange(entities, previous, payload, user, worker
     for (const request of created) await entities.RosterAcknowledgement.delete(request.id);
     if (!previous) await entities.Shift.delete(saved.id);
     else {
-      const restore = Object.fromEntries(Object.keys(payload).map(key => [key, previous[key] ?? (key === 'goal_ids' ? [] : key === 'is_sleepover' ? false : '')]));
+      const restore = Object.fromEntries(Object.keys(payload).map(key => [key, previous[key] ?? (key === 'goal_ids' || key === 'activity_ids' ? [] : key === 'is_sleepover' ? false : '')]));
       await entities.Shift.update(previous.id, { ...restore, roster_revision: previous.roster_revision || '', acknowledgement_status: previous.acknowledgement_status || 'not_required', acknowledged_at: previous.acknowledged_at || '', acknowledged_by: previous.acknowledged_by || '' });
     }
     throw error;

@@ -11,6 +11,9 @@ import { hasAllTrainings } from "@/lib/trainings";
 import { addWeeks, format, isSameWeek, parseISO } from "date-fns";
 import RecurringShiftFields from "./RecurringShiftFields";
 import ShiftGoalsField from "./ShiftGoalsField";
+import ShiftActivitiesField from "./ShiftActivitiesField";
+import ShiftActivityBubbles from "@/components/activities/ShiftActivityBubbles";
+import { useAuth } from "@/lib/AuthContext";
 import SupportSettingFields from "@/components/supports/SupportSettingFields";
 import { Checkbox } from "@/components/ui/checkbox";
 import { settingDefaults, supportSetting, visitDefaults } from "@/lib/supportSettings";
@@ -23,6 +26,9 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
   const { supportTypes: SERVICES } = useOrgSettings();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [activities, setActivities] = useState([]);
+  const [checklists, setChecklists] = useState([]);
+  const { user } = useAuth();
 
   useEffect(() => {
     setError("");
@@ -38,6 +44,16 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
           }
     );
   }, [initial, open]);
+
+  // The client's support activities (bubbles). If the database hasn't been updated
+  // for them yet, the list is empty and the shift is saved without them.
+  const loadActivities = () => {
+    if (!open || !form.client_id) { setActivities([]); setChecklists([]); return; }
+    api.entities.ClientSupportActivity.filter({ client_id: form.client_id, active: true }, "sort_order").then(setActivities).catch(() => setActivities([]));
+    if (initial?.id) api.entities.ShiftActivityChecklist.filter({ shift_id: initial.id }).then(setChecklists).catch(() => setChecklists([]));
+    else setChecklists([]);
+  };
+  useEffect(loadActivities, [open, form.client_id, initial?.id]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -64,11 +80,13 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
       const seriesId = dates.length > 1 ? crypto.randomUUID() : "";
       const payload = { ...storedForm, recurrence_series_id: initial?.recurrence_series_id || seriesId, recurrence_week_count: dates.length, worker_name: worker ? worker.full_name || worker.email : "" };
       if (!payload.recurrence_end_date) delete payload.recurrence_end_date;
+      if (activities.length) payload.activity_ids = (payload.activity_ids || []).filter((aid) => activities.some((a) => a.id === aid));
+      else delete payload.activity_ids;
       // A group shift (e.g. 1:3) is saved as one shift per client, same worker and time.
       const groupIds = !initial?.id && groupSize > 1 ? (group_client_ids || []).filter((cid) => cid && cid !== form.client_id).slice(0, groupSize - 1) : [];
       await api.functions.invoke('saveRosterShifts', { shift_id: initial?.id, expected_updated_at: initial?.updated_date, shift: payload, dates });
       for (const clientId of groupIds) {
-        await api.functions.invoke('saveRosterShifts', { shift: { ...payload, client_id: clientId, goal_ids: [] }, dates });
+        await api.functions.invoke('saveRosterShifts', { shift: { ...payload, client_id: clientId, goal_ids: [], ...("activity_ids" in payload ? { activity_ids: [] } : {}) }, dates });
       }
       onOpenChange(false);
       onSaved();
@@ -145,7 +163,7 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label>Client *</Label>
-            <Select value={form.client_id || ""} onValueChange={(v) => setForm((f) => ({ ...f, client_id: v, group_client_ids: (f.group_client_ids || []).filter((id) => id !== v), ...visitDefaults(clients.find((c) => c.id === v)) }))}>
+            <Select value={form.client_id || ""} onValueChange={(v) => setForm((f) => ({ ...f, client_id: v, activity_ids: [], group_client_ids: (f.group_client_ids || []).filter((id) => id !== v), ...visitDefaults(clients.find((c) => c.id === v)) }))}>
               <SelectTrigger><SelectValue placeholder="Select client" /></SelectTrigger>
               <SelectContent>
                 {clients.map((c) => (
@@ -286,6 +304,8 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
           </div>
           <SupportSettingFields value={form} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} />
           <ShiftGoalsField goals={goals.filter((goal) => goal.client_id === form.client_id)} selected={form.goal_ids || []} onChange={(goal_ids) => setForm((current) => ({ ...current, goal_ids }))} />
+          <ShiftActivitiesField activities={activities} selected={form.activity_ids || []} onChange={(activity_ids) => setForm((current) => ({ ...current, activity_ids }))} />
+          {initial?.id && initial.client_id === form.client_id && <ShiftActivityBubbles shift={initial} activities={activities} records={checklists} canTick user={user} onSaved={loadActivities} />}
           <RecurringShiftFields form={{ ...form, id: initial?.id }} onChange={(patch) => setForm((current) => ({ ...current, ...patch }))} />
           {initial?.id && (
             <div className="space-y-1.5">

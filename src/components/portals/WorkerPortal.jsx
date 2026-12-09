@@ -16,6 +16,7 @@ import PullToRefresh from '@/components/mobile/PullToRefresh';
 import RosterAcknowledgements from '@/components/roster/RosterAcknowledgements';
 import CallInSickDialog from '@/components/portals/CallInSickDialog';
 import { canCallInSick } from '@/lib/sickWindow';
+import ShiftActivityBubbles from '@/components/activities/ShiftActivityBubbles';
 
 export default function WorkerPortal({ user }) {
   const [shifts, setShifts] = useState(null);
@@ -27,6 +28,8 @@ export default function WorkerPortal({ user }) {
   const [clockBusy, setClockBusy] = useState(false);
   const [clockError, setClockError] = useState('');
   const [sickFor, setSickFor] = useState(null);
+  const [activities, setActivities] = useState([]);
+  const [checklists, setChecklists] = useState([]);
 
   const load = async () => {
     const [all, clients, myNotes] = await Promise.all([
@@ -37,6 +40,14 @@ export default function WorkerPortal({ user }) {
     setShifts(all);
     setClientMap(Object.fromEntries(clients.map((c) => [c.id, c])));
     setNotes(myNotes);
+    // Support activity bubbles. Missing tables (database not updated yet) just hide them.
+    const shiftIds = all.filter((s) => s.status === 'scheduled').map((s) => s.id);
+    const [acts, ticks] = await Promise.all([
+      api.entities.ClientSupportActivity.filter({ active: true }, 'sort_order').catch(() => []),
+      shiftIds.length ? api.entities.ShiftActivityChecklist.filter({ shift_id: { $in: shiftIds } }).catch(() => []) : [],
+    ]);
+    setActivities(acts);
+    setChecklists(ticks);
   };
 
   usePageRefresh(load);
@@ -163,6 +174,7 @@ export default function WorkerPortal({ user }) {
                         <FileText className="w-4 h-4 mr-1" /> {notesByShift[s.id] ? "Edit note" : "Add note"}
                       </Button>
                     </div>
+                    <ShiftActivityBubbles shift={s} activities={activities} records={checklists} canTick={s.date <= today} user={user} onSaved={load} />
                     {notesByShift[s.id] && (
                       <p className="w-full text-xs text-muted-foreground bg-muted rounded-lg px-3 py-2 whitespace-pre-wrap">
                         {notesByShift[s.id].content}
