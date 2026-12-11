@@ -1,5 +1,6 @@
 import { approvedLeave, workerOnLeave } from './workerLeave.ts';
 import { ratioSize } from './ratios.ts';
+import { rosterAwardWarnings } from './schadsAward.js';
 
 const dayMs = 86400000;
 export const iso = value => new Date(value).toISOString().slice(0, 10);
@@ -16,7 +17,10 @@ export function interval(shift) {
   return { start, end, hours: Math.round((end - start) / 36000) / 100 };
 }
 export async function rosterWorker(entities, id) {
-  const profiles = await entities.Worker.filter({ id }, { limit: 1, fields: ['full_name', 'email', 'trainings', 'weekly_hour_limit', 'hour_limit_action'] });
+  const fields = ['full_name', 'email', 'trainings', 'weekly_hour_limit', 'hour_limit_action'];
+  // employment_type arrives with the SCHADS migration; read without it until then.
+  const profiles = await entities.Worker.filter({ id }, { limit: 1, fields: [...fields, 'employment_type'] })
+    .catch(() => entities.Worker.filter({ id }, { limit: 1, fields }));
   return profiles.items[0] || (await entities.User.filter({ id }))[0];
 }
 // An admin who also works shifts has a record under Workers with their login
@@ -44,8 +48,8 @@ export async function validateRosterShift(entities, shift, shiftId = '') {
   monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
   const [approved, conflicts, week] = await Promise.all([
     entities.SupportTeamMember.count({ client_id: shift.client_id, worker_id: shift.worker_id, status: 'approved' }),
-    entities.Shift.filter({ worker_id: shift.worker_id, id: { $ne: shiftId }, status: { $ne: 'cancelled' }, date: { $gte: iso(times.start - dayMs), $lte: iso(times.start + dayMs) } }, { limit: 500, fields: ['date', 'start_time', 'end_time', 'support_ratio'] }),
-    entities.Shift.filter({ worker_id: shift.worker_id, id: { $ne: shiftId }, status: { $ne: 'cancelled' }, date: { $gte: iso(monday), $lte: iso(monday.getTime() + 6 * dayMs) } }, { limit: 500, fields: ['date', 'start_time', 'end_time', 'support_ratio'] })
+    entities.Shift.filter({ worker_id: shift.worker_id, id: { $ne: shiftId }, status: { $ne: 'cancelled' }, date: { $gte: iso(times.start - dayMs), $lte: iso(times.start + dayMs) } }, { limit: 500, fields: ['date', 'start_time', 'end_time', 'support_ratio', 'is_sleepover', 'sleep_start', 'sleep_end', 'status'] }),
+    entities.Shift.filter({ worker_id: shift.worker_id, id: { $ne: shiftId }, status: { $ne: 'cancelled' }, date: { $gte: iso(monday), $lte: iso(monday.getTime() + 6 * dayMs) } }, { limit: 500, fields: ['date', 'start_time', 'end_time', 'support_ratio', 'is_sleepover', 'sleep_start', 'sleep_end', 'status'] })
   ]);
   const leave = await approvedLeave(entities, iso(times.start), iso(times.end), shift.worker_id);
   if (workerOnLeave(leave, shift.worker_id, times)) throw rosterError('This worker has approved leave or unavailability during this shift. Choose another worker or time.', 409);
@@ -66,7 +70,9 @@ export async function validateRosterShift(entities, shift, shiftId = '') {
     return total + interval(item).hours;
   }, ownHours), limit = Number(worker.weekly_hour_limit ?? 38);
   if (hours > limit && worker.hour_limit_action === 'block') throw rosterError(`This change exceeds the worker’s ${limit}-hour weekly limit.`, 409);
-  return { worker, warning: hours > limit ? `Weekly hours are ${hours.toFixed(2)} of ${limit}; this worker’s profile permits a warning.` : '' };
+  const award = rosterAwardWarnings(shift, [...new Map([...conflicts.items, ...week.items].map(item => [item.id, item])).values()], worker);
+  const warning = [hours > limit ? `Weekly hours are ${hours.toFixed(2)} of ${limit}; this worker’s profile permits a warning.` : '', ...award].filter(Boolean).join(' ');
+  return { worker, warning };
 }
 const tracked = ['client_id', 'worker_id', 'date', 'start_time', 'end_time', 'status', 'service_type', 'support_setting', 'centre_name', 'centre_address', 'is_sleepover', 'sleep_start', 'sleep_end', 'notes'];
 const summary = shift => shift ? `${shift.date} · ${shift.start_time}–${shift.end_time} · ${shift.service_type || 'Support'}${shift.status === 'cancelled' ? ' · cancelled' : ''}` : '';
@@ -82,8 +88,9 @@ export async function saveRosterChange(entities, previous, payload, user, worker
   const requestData = await Promise.all(recipients.map(async recipient => ({ revision, worker_id: recipient.id, worker_email: recipient.worker.email.trim().toLowerCase(), change_type: recipient.type, client_name: (await entities.Client.get(recipient.snapshot.client_id)).full_name, previous_summary: summary(previous), current_summary: recipient.type === 'removal' ? 'You are no longer assigned to this shift.' : summary(next), shift_date: recipient.snapshot.date, status: 'pending', requested_by: user.id })));
   const reassigned = previous && previous.worker_id && next.worker_id && previous.worker_id !== next.worker_id;
   const clearReplacement = reassigned && previous.needs_replacement ? { needs_replacement: false, replacement_reason: '' } : {};
-  const metadata = changed ? { roster_revision: revision, acknowledgement_status: recipients.some(r => r.id === next.worker_id && r.type !== 'removal') ? 'pending' : 'not_required', acknowledged_at: '', acknowledged_by: '', ...clearReplacement } : {};
-  const saved = previous ? await entities.Shift.update(previous.id, { ...payload, ...metadata }) : await entities.Shift.create({ ...payload, ...metadata });
+  const cancelling = changed && previous && previous.status !== 'cancelled' && next.status === 'cancelled';
+  const metadata = changed ? { ...(cancelling ? { cancelled_at: new Date().toISOString(), cancelled_by: next.cancelled_by || 'management' } : {}), roster_revision: revision, acknowledgement_status: recipients.some(r => r.id === next.worker_id && r.type !== 'removal') ? 'pending' : 'not_required', acknowledged_at: '', acknowledged_by: '', ...clearReplacement } : {};
+  const saved = previous ? await updateShift(entities, previous.id, { ...payload, ...metadata }) : await entities.Shift.create({ ...payload, ...metadata });
   const created = [];
   try {
     for (const request of requestData) created.push(await entities.RosterAcknowledgement.create({ ...request, shift_id: saved.id }));
@@ -113,6 +120,15 @@ export async function saveRosterChange(entities, previous, payload, user, worker
   return { shift: saved, requests: created };
 }
 
+// Columns added by the SCHADS migration. Until it is run, save without them.
+const AWARD_COLUMNS = ['cancelled_at', 'cancelled_by', 'cancellation_pay', 'work_km', 'sleepover_disturbed_minutes'];
+export async function updateShift(entities, id, values) {
+  try { return await entities.Shift.update(id, values); }
+  catch (error) {
+    if (!AWARD_COLUMNS.some(key => key in values) || !/column|schema/i.test(String(error?.message || ''))) throw error;
+    return entities.Shift.update(id, Object.fromEntries(Object.entries(values).filter(([key]) => !AWARD_COLUMNS.includes(key))));
+  }
+}
 const FIELD_LABELS = { client_id: 'Client', worker_id: 'Worker', date: 'Date', start_time: 'Start time', end_time: 'End time', status: 'Status', service_type: 'Service type', support_setting: 'Support setting', centre_name: 'Centre', centre_address: 'Centre address', is_sleepover: 'Sleepover', sleep_start: 'Sleep start', sleep_end: 'Sleep end', notes: 'Notes' };
 const displayValue = (shift, key) => {
   if (key === 'worker_id') return shift.worker_name || (shift.worker_id ? shift.worker_id : 'Unassigned');

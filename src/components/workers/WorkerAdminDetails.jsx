@@ -34,6 +34,7 @@ export default function WorkerAdminDetails({ worker }) {
         <Row label="Account number" value={worker.account_number} />
       </div>
       <h3 className="flex items-center gap-2 font-heading text-sm font-semibold"><Timer className="h-4 w-4 text-primary" />Weekly hours</h3>
+      <Row label="Employment type" value={{ full_time: "Full-time", part_time: "Part-time", casual: "Casual" }[worker.employment_type] || "Not set: needed for award pay"} />
       <Row label="Rostering rule" value={`${worker.weekly_hour_limit ?? 38} hours · ${worker.hour_limit_action === "block" ? "Block shifts over limit" : "Show warning over limit"}`} />
       <h3 className="flex items-center gap-2 font-heading text-sm font-semibold"><FileText className="h-4 w-4 text-primary" />Documents</h3>
       {(worker.documents || []).length ? (worker.documents || []).map((document) => <button type="button" key={document.file_url} onClick={() => openDocument(document.file_url)} className="block text-left text-sm text-primary underline">{document.name}</button>) : <p className="text-sm text-muted-foreground">No documents attached.</p>}

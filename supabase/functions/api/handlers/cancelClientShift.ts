@@ -1,5 +1,5 @@
 import { createAppClient } from '../../_shared/server.ts';
-import { recordShiftHistory, rosterLocked } from '../../_shared/rosterChanges.ts';
+import { recordShiftHistory, rosterLocked, updateShift } from '../../_shared/rosterChanges.ts';
 
 async function handler(req: Request) {
   try {
@@ -25,7 +25,8 @@ async function handler(req: Request) {
     }
 
     if (shift.status !== 'cancelled') {
-      await app.asServiceRole.entities.Shift.update(shift.id, { status: 'cancelled' });
+      // cancelled_at drives client cancellation pay for permanent staff (SCHADS cl 25.5(f)).
+      await updateShift(app.asServiceRole.entities, shift.id, { status: 'cancelled', cancelled_at: new Date().toISOString(), cancelled_by: isClient ? 'client' : 'management' });
       await recordShiftHistory(app.asServiceRole.entities, shift.id, 'cancelled', user, `Cancelled by ${isClient ? 'client' : 'management'}`, [], { shift_date: shift.date, client_id: shift.client_id, locked: rosterLocked(shift.date) });
     }
 

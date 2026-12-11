@@ -19,6 +19,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { settingDefaults, supportSetting, visitDefaults } from "@/lib/supportSettings";
 import { RATIOS, ratioSize } from "@/lib/ratios";
 import { useOrgSettings } from "@/lib/orgSettings";
+import { AWARD, cancellationNoticeHours, rosterAwardWarnings } from "@/lib/payroll";
 
 
 export default function ShiftForm({ open, onOpenChange, initial, clients, workers, goals = [], team = [], shifts = [], onSaved, defaultClientId }) {
@@ -66,7 +67,14 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
       const worker = (workers || []).find((w) => w.id === form.worker_id);
       const { recurrence_count, id, created_date, updated_date, created_by_id, group_client_ids, centre_id, ...storedForm } = form;
       if (storedForm.support_setting !== "centre_based") { storedForm.centre_name = ""; storedForm.centre_address = ""; }
-      if (!storedForm.is_sleepover) { storedForm.sleep_start = ""; storedForm.sleep_end = ""; }
+      if (!storedForm.is_sleepover) { storedForm.sleep_start = ""; storedForm.sleep_end = ""; storedForm.sleepover_disturbed_minutes = 0; }
+      // SCHADS fields: sent as numbers, and left out when unused.
+      for (const key of ["work_km", "sleepover_disturbed_minutes"]) {
+        const value = key === "work_km" ? Number(storedForm[key]) || 0 : Math.round(Number(storedForm[key]) || 0);
+        if (value > 0 || Number(initial?.[key]) > 0) storedForm[key] = value; else delete storedForm[key];
+      }
+      if (!storedForm.cancellation_pay && !initial?.cancellation_pay) delete storedForm.cancellation_pay;
+      delete storedForm.cancelled_at; delete storedForm.cancelled_by;
       const dates = [form.date];
       if (!initial?.id && form.recurrence_mode === "week_count") {
         for (let index = 1; index < Math.min(104, Number(recurrence_count) || 1); index += 1) dates.push(format(addWeeks(parseISO(form.date), index), "yyyy-MM-dd"));
@@ -153,6 +161,11 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
   const weeklyTotal = existingWeeklyHours.sum + proposedHours;
   const weeklyLimitExceeded = !!selectedWorker && weeklyTotal > weeklyLimit;
   const blockWeeklyLimit = weeklyLimitExceeded && selectedWorker.hour_limit_action === "block";
+  const awardWarnings = selectedWorker && form.date && form.start_time && form.end_time
+    ? rosterAwardWarnings({ ...form, id: initial?.id }, (shifts || []).filter((s) => s.worker_id === selectedWorker.id), selectedWorker)
+    : [];
+  const noticeHours = initial?.id && form.status === "cancelled" ? cancellationNoticeHours(initial.status === "cancelled" ? initial : { ...initial, cancelled_at: "" }) : null;
+  const makeUpAllowed = noticeHours == null || noticeHours >= AWARD.makeUpNoticeHours;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -215,6 +228,12 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
                 This shift brings the worker to {weeklyTotal.toFixed(2)} of {weeklyLimit} allowed hours this week. {blockWeeklyLimit ? "This worker's profile blocks shifts over the limit." : "You can continue because this worker's profile is set to warning only."}
               </p>
             )}
+            {awardWarnings.length > 0 && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800 space-y-1" data-award-warnings>
+                <p className="font-semibold">SCHADS Award check</p>
+                {awardWarnings.map((w) => <p key={w}>{w}</p>)}
+              </div>
+            )}
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1.5 col-span-3 sm:col-span-1">
@@ -276,7 +295,7 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
               <Label htmlFor="is_sleepover" className="cursor-pointer">Sleepover shift</Label>
             </div>
             <p className="text-xs text-muted-foreground">
-              Paid the worker's flat sleepover rate for the sleep window plus their hourly rate for awake time. The 10-hour overtime rule does not apply to sleepovers.
+              Pays the SCHADS sleepover allowance (${AWARD.sleepoverAllowance} a night, or the worker&apos;s own rate if higher) plus awake time. Roster at least 4 hours&apos; work before or after the sleep. Overtime starts after 12 hours of work in a sleepover shift.
             </p>
             {form.is_sleepover && (
               <div className="grid grid-cols-2 gap-3">
@@ -288,6 +307,13 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
                   <Label htmlFor="sleep_end">Sleep ends</Label>
                   <Input id="sleep_end" type="time" value={form.sleep_end || ""} onChange={set("sleep_end")} />
                 </div>
+                {initial?.id && (
+                  <div className="space-y-1.5 col-span-2">
+                    <Label htmlFor="sleepover_disturbed_minutes">Minutes worked when woken</Label>
+                    <Input id="sleepover_disturbed_minutes" type="number" min="0" max="720" step="5" value={form.sleepover_disturbed_minutes || ""} onChange={set("sleepover_disturbed_minutes")} placeholder="0" />
+                    <p className="text-xs text-muted-foreground">Paid at the overtime rate, at least 1 hour each time.</p>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -318,6 +344,31 @@ export default function ShiftForm({ open, onOpenChange, initial, clients, worker
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+          )}
+          {initial?.id && form.status !== "cancelled" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="work_km">Kilometres in the worker&apos;s own car</Label>
+              <Input id="work_km" type="number" min="0" max="5000" step="0.1" value={form.work_km || ""} onChange={set("work_km")} placeholder="0" />
+              <p className="text-xs text-muted-foreground">Paid in the pay run at the SCHADS vehicle allowance (${form.date >= "2026-09-01" && form.date <= "2027-02-28" ? "1.05" : "1.01"} per km).</p>
+            </div>
+          )}
+          {initial?.id && form.status === "cancelled" && (
+            <div className="space-y-1.5">
+              <Label>Pay for the cancelled shift</Label>
+              <Select value={form.cancellation_pay || "pay"} onValueChange={(v) => setForm((f) => ({ ...f, cancellation_pay: v }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pay">Pay the shift as rostered</SelectItem>
+                  <SelectItem value="make_up" disabled={!makeUpAllowed}>Make-up time given instead</SelectItem>
+                  <SelectItem value="other_work">Worker did other work in those hours</SelectItem>
+                  <SelectItem value="not_payable">Not payable (worker asked, or 7+ days&apos; notice)</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                {noticeHours != null ? `Cancelled ${noticeHours} hours before the start. ` : ""}
+                For full-time and part-time staff, a cancellation within 7 days is paid unless they get other work or make-up time. Make-up time needs at least 12 hours&apos; notice of the cancellation, 7 days&apos; notice of the new time, and must be worked within 6 weeks. Casuals are not covered.
+              </p>
             </div>
           )}
           <div className="space-y-1.5">

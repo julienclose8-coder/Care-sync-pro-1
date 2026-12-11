@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCurrency, formatDate, todayStr } from "@/lib/format";
-import { payRun } from "@/lib/payroll";
+import { payRun, payableShift } from "@/lib/payroll";
 import PaymentForm from "@/components/billing/PaymentForm";
 import SubmitPayRunButton from "@/components/billing/SubmitPayRunButton";
 import PayrollClockDetails from "@/components/billing/PayrollClockDetails";
@@ -42,6 +42,7 @@ export default function BillingSection({ data, onChanged }) {
         key: w.id, id: w.id, name: w.full_name || w.email,
         hourly_pay_rate: w.hourly_pay_rate || 0, saturday_rate: w.saturday_rate || 0, sunday_rate: w.sunday_rate || 0,
         sleepover_flat_rate: w.sleepover_flat_rate || 0, overtime_rate: w.overtime_rate || 0,
+        employment_type: w.employment_type || "",
       }));
     const userNames = new Set(users.map((u) => u.name.toLowerCase()));
     const rosterOnly = new Map();
@@ -64,14 +65,14 @@ export default function BillingSection({ data, onChanged }) {
   // completed shift hours not yet covered by a recorded payment
   const statsFor = (key) => {
     const entry = team.find((t) => t.key === key);
-    if (!entry) return { hours: 0, from: "", to: "", lastPaid: "" };
+    if (!entry) return { hours: 0, pay: 0, from: "", to: "", lastPaid: "", lines: [], warnings: [] };
     const lastPaid = (payments || [])
       .filter((p) => matches(entry, p))
       .map((p) => p.period_end || "")
       .sort()
       .pop() || "";
     const unpaid = (shifts || []).filter(
-      (s) => matches(entry, s) && s.status === "completed" && s.clock_in && s.clock_out && (s.date || "") > lastPaid
+      (s) => matches(entry, s) && payableShift(s, entry.employment_type) && (s.date || "") > lastPaid
     );
     const run = payRun(unpaid, entry);
     return { ...run, lastPaid };
@@ -220,6 +221,17 @@ export default function BillingSection({ data, onChanged }) {
                   <Button size="sm" variant={st.hours > 0 ? "default" : "outline"} onClick={() => openForm(w)}>
                     <Plus className="w-4 h-4 mr-1" /> Record payment
                   </Button>
+                  {(st.hours > 0 || st.warnings?.length > 0) && (
+                    <details className="basis-full min-w-0 text-xs">
+                      <summary className="cursor-pointer font-medium text-primary">SCHADS pay breakdown{st.warnings?.length ? ` · ${st.warnings.length} to check` : ""}</summary>
+                      <ul className="mt-2 space-y-1">
+                        {(st.lines || []).map((l) => (
+                          <li key={l.label} className="flex justify-between gap-4"><span>{l.label}</span><span className="font-medium">{formatCurrency(l.amount)}</span></li>
+                        ))}
+                      </ul>
+                      {(st.warnings || []).map((w) => <p key={w} className="mt-1 text-amber-700">{w}</p>)}
+                    </details>
+                  )}
                   <PayrollClockDetails shifts={(shifts || []).filter(s => matches(w, s))} clients={data.clients || []} />
                 </div>
               );
