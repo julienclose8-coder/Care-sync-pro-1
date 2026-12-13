@@ -4,7 +4,7 @@ import { MapPin, Phone, Siren } from 'lucide-react';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
-import { helpReasonLabel } from '@/lib/helpReasons';
+import { helpRequestSummary } from '@/lib/helpReasons';
 
 const when = (iso) => new Date(iso).toLocaleString('en-AU', { timeZone: 'Australia/Sydney', weekday: 'short', hour: 'numeric', minute: '2-digit' });
 
@@ -16,7 +16,7 @@ export default function HelpRequestAlerts() {
     if (!live) return undefined;
     return api.entities.HelpRequest.subscribe(({ type, data }) => {
       query.refetch();
-      if (type === 'create' && data) toast({ variant: 'destructive', title: `HELP: ${data.worker_name || 'A worker'} needs help`, description: `${helpReasonLabel(data.reason)}${data.client_name ? ` · with ${data.client_name}` : ''}` });
+      if (type === 'create' && data) toast({ variant: 'destructive', title: `HELP: ${data.worker_name || 'A worker'} needs help`, description: `${helpRequestSummary(data)}${data.client_name ? ` · with ${data.client_name}` : ''}` });
     });
   }, [live]);
 
@@ -37,7 +37,7 @@ export default function HelpRequestAlerts() {
             <p className="font-semibold">{h.worker_name || 'Worker'}{h.client_name ? ` · with ${h.client_name}` : ''}</p>
             <p className="text-xs text-muted-foreground">{when(h.created_date)}{h.status === 'acknowledged' ? ` · ${h.acknowledged_by} is on it` : ''}</p>
           </div>
-          <p className="text-sm"><span className="font-medium">{helpReasonLabel(h.reason)}</span>{h.message ? `: ${h.message}` : ''}</p>
+          <p className="text-sm"><span className={`font-medium ${h.called_000 ? 'text-red-700' : ''}`}>{helpRequestSummary(h)}</span>{h.message ? `: ${h.message}` : ''}</p>
           <div className="flex flex-wrap gap-2">
             {h.worker_phone && <Button asChild size="sm"><a href={`tel:${h.worker_phone.replace(/[^\d+]/g, '')}`}><Phone className="h-4 w-4" /> Call {h.worker_name?.split(' ')[0] || 'worker'}</a></Button>}
             {h.latitude != null && <Button asChild size="sm" variant="outline"><a href={`https://maps.google.com/?q=${h.latitude},${h.longitude}`} target="_blank" rel="noreferrer"><MapPin className="h-4 w-4" /> Location</a></Button>}

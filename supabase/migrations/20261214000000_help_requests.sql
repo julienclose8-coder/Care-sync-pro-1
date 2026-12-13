@@ -27,6 +27,10 @@ create table if not exists public.help_requests (
   organisation_id uuid not null default private.my_organisation_id() references public.organisations(id) on delete restrict
 );
 
+-- The help checklist: everything the worker ticked, and whether 000 has been called.
+alter table public.help_requests add column if not exists reasons text[] not null default '{}';
+alter table public.help_requests add column if not exists called_000 boolean not null default false;
+
 create index if not exists help_requests_org_idx on public.help_requests (organisation_id);
 create index if not exists help_requests_worker_idx on public.help_requests (worker_id);
 create index if not exists help_requests_status_idx on public.help_requests (status);

@@ -7,15 +7,23 @@
 import { createAppClient } from '../../_shared/server.ts';
 import { pushToUsers } from '../../_shared/push.ts';
 
+// The checklist a worker ticks (keep in step with src/lib/helpReasons.js).
 export const HELP_REASONS: Record<string, string> = {
-  need_backup: 'Need another worker / backup',
-  client_unwell: 'Client unwell or injured',
-  behaviour: 'Behaviour of concern escalating',
-  worker_unsafe: 'I feel unsafe',
-  worker_injured: 'I am injured or unwell',
+  need_help: 'Help needed',
+  worker_unsafe: 'Unsafe',
+  client_unwell: 'Client unwell',
+  behaviour: 'Behaviour',
+  code_yellow: 'Code Yellow',
+  code_orange: 'Code Orange',
+};
+// Raised by the server or by older versions of the app.
+const OTHER_REASONS: Record<string, string> = {
   not_clocked_off: 'Not clocked off after the shift',
+  need_backup: 'Need another worker / backup',
+  worker_injured: 'Worker injured or unwell',
   other: 'Other',
 };
+export const reasonLabel = (id: string) => HELP_REASONS[id] || OTHER_REASONS[id] || 'Other';
 
 // The table is added by a SQL script run by hand; cope until it exists.
 const missingTable = (error: any) => /help_requests/.test(error?.message || '') && /(does not exist|Could not find|schema cache)/i.test(error?.message || '');
@@ -42,7 +50,12 @@ async function handler(req: Request) {
     if (action === 'contacts') return Response.json({ contacts: contactsOf(await listAdmins()) });
 
     if (action === 'create') {
-      const reason = HELP_REASONS[body.reason] && body.reason !== 'not_clocked_off' ? body.reason : 'other';
+      const picked = Array.isArray(body.reasons) ? body.reasons : [body.reason];
+      const reasons = Object.keys(HELP_REASONS).filter((id) => picked.includes(id));
+      if (!reasons.length) reasons.push('need_help');
+      const reason = reasons[0];
+      const called000 = body.called_000 === true;
+      const reasonText = `${called000 ? '000 HAS BEEN CALLED · ' : ''}${reasons.map(reasonLabel).join(', ')}`;
       const message = clean(body.message, 1000);
       const latitude = coord(body.latitude, 90);
       const longitude = latitude == null ? null : coord(body.longitude, 180);
@@ -57,23 +70,29 @@ async function handler(req: Request) {
       const record = {
         worker_id: user.id, worker_name: name, worker_phone: String(user.phone || ''),
         shift_id: shift?.id || '', client_id: client?.id || '', client_name: client?.full_name || '',
-        reason, message, latitude, longitude, status: 'open',
+        reason, reasons, called_000: called000, message, latitude, longitude, status: 'open',
       };
 
       let saved: any = null;
       try { saved = await service.HelpRequest.create(record); }
-      catch (error) { if (!missingTable(error)) throw error; }
+      catch (error) {
+        if (/reasons|called_000/.test((error as Error).message || '')) {
+          // Database not updated with the checklist columns yet: keep the summary in the message.
+          const { reasons: _r, called_000: _c, ...older } = record;
+          saved = await service.HelpRequest.create({ ...older, message: [reasonText, message].filter(Boolean).join(' · ') }).catch(() => null);
+        } else if (!missingTable(error)) throw error;
+      }
 
       const admins = await listAdmins();
-      await pushToUsers(admins.map((u: any) => u.id), { title: `HELP: ${name} needs help`, body: `${HELP_REASONS[reason]}${client ? ` · with ${client.full_name}` : ''}${message ? ` · ${message}` : ''}`, url: '/', tag: `help-${saved?.id || Date.now()}`, requireInteraction: true });
+      await pushToUsers(admins.map((u: any) => u.id), { title: `${called000 ? '000 CALLED – ' : ''}HELP: ${name}`, body: `${reasonText}${client ? ` · with ${client.full_name}` : ''}${message ? ` · ${message}` : ''}`, url: '/', tag: `help-${saved?.id || Date.now()}`, requireInteraction: true });
       const emails = admins.filter((u: any) => u.email).map((u: any) => u.email);
       if (emails.length) {
         const origin = req.headers.get('Origin') || 'https://caresyncpro1.com';
         const when = new Date().toLocaleString('en-AU', { timeZone: 'Australia/Sydney', dateStyle: 'medium', timeStyle: 'short' });
-        const subject = `HELP REQUEST – ${name}${client ? ` with ${client.full_name}` : ''}`;
+        const subject = `${called000 ? '000 CALLED – ' : ''}HELP REQUEST – ${name}${client ? ` with ${client.full_name}` : ''}`;
         const text = `${name} has pressed Help in the app and needs assistance now.
 
-Reason: ${HELP_REASONS[reason]}
+${called000 ? '000 HAS BEEN CALLED.\n' : ''}Ticked: ${reasons.map(reasonLabel).join(', ')}
 ${message ? `Message: ${message}\n` : ''}When: ${when}
 ${client ? `Participant: ${client.full_name}\n` : ''}${shift ? `Shift: ${shift.date} ${shift.start_time}–${shift.end_time}${shift.support_setting === 'centre_based' && shift.centre_address ? ` at ${shift.centre_address}` : client?.address ? ` at ${client.address}` : ''}\n` : ''}${latitude != null ? `Worker's location: https://maps.google.com/?q=${latitude},${longitude}\n` : ''}${record.worker_phone ? `Call ${name}: ${record.worker_phone}\n` : ''}
 Please contact them straight away. If anyone is in danger, call 000.
