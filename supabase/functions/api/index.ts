@@ -8,6 +8,7 @@ import careNotes from './handlers/careNotes.ts';
 import complaints from './handlers/complaints.ts';
 import deleteOwnAccount from './handlers/deleteOwnAccount.ts';
 import findReplacement from './handlers/findReplacement.ts';
+import helpRequests from './handlers/helpRequests.ts';
 import incidents from './handlers/incidents.ts';
 import inviteClient from './handlers/inviteClient.ts';
 import getClientTeam from './handlers/getClientTeam.ts';
@@ -17,6 +18,7 @@ import rosterAcknowledgements from './handlers/rosterAcknowledgements.ts';
 import rosterInsights from './handlers/rosterInsights.ts';
 import rosterRecommendations from './handlers/rosterRecommendations.ts';
 import saveRosterShifts from './handlers/saveRosterShifts.ts';
+import shiftAlerts from './handlers/shiftAlerts.ts';
 import staffAccess from './handlers/staffAccess.ts';
 import workerLeave from './handlers/workerLeave.ts';
 import workerTimesheet from './handlers/workerTimesheet.ts';
@@ -29,6 +31,7 @@ const handlers: Record<string, (req: Request) => Promise<Response>> = {
   complaints,
   deleteOwnAccount,
   findReplacement,
+  helpRequests,
   incidents,
   inviteClient,
   getClientTeam,
@@ -38,6 +41,7 @@ const handlers: Record<string, (req: Request) => Promise<Response>> = {
   rosterInsights,
   rosterRecommendations,
   saveRosterShifts,
+  shiftAlerts,
   staffAccess,
   workerLeave,
   workerTimesheet,

@@ -23,6 +23,7 @@ export const TABLES = {
   Complaint: 'complaints',
   DayCentre: 'day_centres',
   Goal: 'goals',
+  HelpRequest: 'help_requests',
   HomeAssessment: 'home_assessments',
   HomeSafetyCheck: 'home_safety_checks',
   IncidentReport: 'incident_reports',
@@ -93,7 +94,7 @@ const UUID_COLUMNS = { profiles: new Set(['id']) };
 const ARRAY_COLUMNS = {
   profiles: ['trainings'], clients: ['training_requirements'], invoices: ['shift_ids', 'worker_ids'],
   shifts: ['goal_ids', 'activity_ids'], workers: ['trainings'], worker_leave_requests: ['worker_ids'],
-  incident_reports: ['incident_types', 'emergency_services', 'photos', 'linked_note_ids'], care_notes: ['linked_note_ids'],
+  incident_reports: ['incident_types', 'emergency_services', 'photos', 'linked_note_ids'], care_notes: ['linked_note_ids'], help_requests: ['reasons'],
 };
 const arrayLiteral = list => `{${list.map(quote).join(',')}}`;
 const NOTHING = 'id.is.null';
