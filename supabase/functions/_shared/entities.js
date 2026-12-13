@@ -23,6 +23,7 @@ export const TABLES = {
   Complaint: 'complaints',
   DayCentre: 'day_centres',
   Goal: 'goals',
+  HelpRequest: 'help_requests',
   HomeAssessment: 'home_assessments',
   HomeSafetyCheck: 'home_safety_checks',
   IncidentReport: 'incident_reports',

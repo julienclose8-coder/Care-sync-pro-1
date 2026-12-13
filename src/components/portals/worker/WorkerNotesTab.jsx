@@ -4,13 +4,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { formatDate, formatTime } from '@/lib/format';
-import MyClientsSection from '@/components/portals/MyClientsSection';
 
 const CATEGORY = { general: 'General', support: 'Support', supports: 'Supports', progress: 'Progress', medication: 'Medication', observation: 'Observation', behavioural: 'Behaviour', behaviours: 'Behaviours', moods: 'Moods', locked_concern: 'Private concern' };
 
-// Client notes: shifts still waiting on a note, the worker's recent notes, and
-// their clients' details.
-export default function WorkerNotesTab({ user, needsNote, notes, shiftMap, clientMap, onNote, onAi, onEditNote }) {
+// Client notes: shifts still waiting on a note and the worker's recent notes.
+export default function WorkerNotesTab({ needsNote, notes, shiftMap, clientMap, onNote, onAi, onEditNote }) {
   return (
     <div className="space-y-8">
       <section>
@@ -65,7 +63,6 @@ export default function WorkerNotesTab({ user, needsNote, notes, shiftMap, clien
         )}
       </section>
 
-      <MyClientsSection user={user} />
     </div>
   );
 }

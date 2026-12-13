@@ -8,10 +8,12 @@ import { formatDate, formatTime } from '@/lib/format';
 import { shiftToActOn } from '@/lib/shiftTiming';
 import RosterAcknowledgements from '@/components/roster/RosterAcknowledgements';
 import WorkerShiftCard from '@/components/portals/worker/WorkerShiftCard';
+import WorkerOnShift from '@/components/portals/worker/WorkerOnShift';
+import MyClientsSection from '@/components/portals/MyClientsSection';
 
 // Home: the shift to act on right now (clock on / clock off) or the next
 // shift, then the rest of the roster.
-export default function WorkerHomeTab({ user, upcoming, cancelled, now, cardProps, onReload, onLeave }) {
+export default function WorkerHomeTab({ user, upcoming, cancelled, now, cardProps, onReload, onLeave, onHelp }) {
   const actOn = shiftToActOn(upcoming, now);
   const next = actOn || upcoming.find((s) => !s.needs_replacement) || upcoming[0];
   const rest = upcoming.filter((s) => s !== next);
@@ -19,7 +21,9 @@ export default function WorkerHomeTab({ user, upcoming, cancelled, now, cardProp
 
   return (
     <div className="space-y-6">
-      {next ? (
+      {actOn?.clock_in ? (
+        <WorkerOnShift shift={actOn} onHelp={() => onHelp(actOn)} {...cardProps(actOn)} />
+      ) : next ? (
         <WorkerShiftCard hero ready={!!actOn} heading={heading} shift={next} {...cardProps(next)} />
       ) : (
         <Card className="border-dashed">
@@ -38,12 +42,14 @@ export default function WorkerHomeTab({ user, upcoming, cancelled, now, cardProp
 
       {rest.length > 0 && (
         <section>
-          <h2 className="font-heading font-bold text-lg mb-3">Coming up</h2>
+          <h2 className="font-heading font-bold text-lg mb-3">{actOn?.clock_in ? 'After this shift' : 'Coming up'}</h2>
           <div className="space-y-2">
             {rest.map((s) => <WorkerShiftCard key={s.id} shift={s} {...cardProps(s)} />)}
           </div>
         </section>
       )}
+
+      <MyClientsSection user={user} />
 
       <RosterAcknowledgements workerId={user.id} onChanged={onReload} />
 

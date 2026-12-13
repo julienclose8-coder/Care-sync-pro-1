@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from 'react-router-dom';
 import { api } from '@/api/client';
-import { HeartHandshake, Loader2 } from "lucide-react";
+import { HeartHandshake, Loader2, Siren } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import HelpRequestDialog from '@/components/help/HelpRequestDialog';
 import { workedHours } from "@/lib/format";
 import { sydneyNow } from '@/lib/shiftTiming';
 import NoteDialog from "@/components/notes/CareNoteDialog";
@@ -38,6 +40,8 @@ export default function WorkerPortal({ user }) {
   const [checklists, setChecklists] = useState([]);
   const [reloadKey, setReloadKey] = useState(0);
   const [now, setNow] = useState(sydneyNow);
+  // Help: opened from the Help buttons or the phone's home-screen shortcut (?help=1).
+  const [helpOpen, setHelpOpen] = useState(() => searchParams.get('help') === '1');
 
   const load = async () => {
     const [all, clients, myNotes] = await Promise.all([
@@ -71,6 +75,7 @@ export default function WorkerPortal({ user }) {
 
   const setTab = (id) => {
     const next = new URLSearchParams(searchParams);
+    next.delete('help');
     if (id === 'home') next.delete('tab'); else next.set('tab', id);
     setSearchParams(next);
     window.scrollTo({ top: 0 });
@@ -97,11 +102,16 @@ export default function WorkerPortal({ user }) {
 
   const clock = async (shift, direction) => {
     setClockBusy(true); setClockError('');
-    try { await api.functions.invoke('workerTimesheet', { action: 'clock', shift_id: shift.id, direction }); await load(); }
+    try {
+      await api.functions.invoke('workerTimesheet', { action: 'clock', shift_id: shift.id, direction });
+      await load();
+      if (direction === 'in' && tab !== 'home') setTab('home'); // open the working page
+    }
     catch (err) { setClockError(err.response?.data?.error || 'Unable to record your time. Please try again.'); }
     finally { setClockBusy(false); }
   };
 
+  const activeShift = shifts.find((s) => s.clock_in && !s.clock_out && s.status === 'scheduled') || null;
   const openNote = (shift) => setNoteFor({ shift, existing: notesByShift[shift.id] || null });
   const editNote = (note) => setNoteFor({ shift: note.shift_id ? shiftMap[note.shift_id] || null : null, existing: note, clientId: note.client_id });
   const noteClient = noteFor ? clientMap[noteFor.shift?.client_id || noteFor.clientId] || { id: noteFor.shift?.client_id || noteFor.clientId } : null;
@@ -128,10 +138,11 @@ export default function WorkerPortal({ user }) {
           <div className="w-10 h-10 rounded-xl bg-teal-500 flex items-center justify-center shrink-0">
             <HeartHandshake className="w-5 h-5 text-white" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="font-heading font-extrabold leading-tight truncate">Hi {(user.full_name || '').split(' ')[0] || 'there'}</p>
             <p className="text-xs text-slate-300">Support worker</p>
           </div>
+          <Button size="sm" variant="destructive" className="shrink-0 rounded-full px-4 font-bold" onClick={() => setHelpOpen(true)}><Siren className="w-4 h-4" /> Help</Button>
         </div>
       </header>
 
@@ -139,11 +150,17 @@ export default function WorkerPortal({ user }) {
 
       <PullToRefresh as="main" onRefresh={load} className="worker-content max-w-4xl mx-auto p-4 md:p-8">
         {clockError && <p role="alert" className="mb-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{clockError}</p>}
-        {tab === 'home' && <WorkerHomeTab user={user} upcoming={upcoming} cancelled={cancelled} now={now} cardProps={cardProps} onReload={load} onLeave={() => setLeaveOpen(true)} />}
+        {tab === 'home' && <WorkerHomeTab user={user} upcoming={upcoming} cancelled={cancelled} now={now} cardProps={cardProps} onReload={load} onLeave={() => setLeaveOpen(true)} onHelp={() => setHelpOpen(true)} />}
         {tab === 'timesheet' && <WorkerTimesheetTab workerId={user.id} hoursDone={hoursDone} reloadKey={reloadKey} />}
-        {tab === 'notes' && <WorkerNotesTab user={user} needsNote={needsNote} notes={notes} shiftMap={shiftMap} clientMap={clientMap} onNote={openNote} onAi={setAiFor} onEditNote={editNote} />}
+        {tab === 'notes' && <WorkerNotesTab needsNote={needsNote} notes={notes} shiftMap={shiftMap} clientMap={clientMap} onNote={openNote} onAi={setAiFor} onEditNote={editNote} />}
         {tab === 'profile' && <WorkerProfileTab user={user} upcomingCount={upcoming.length} hoursDone={hoursDone} onEditProfile={() => setProfileOpen(true)} onLeave={() => setLeaveOpen(true)} />}
 
+        <HelpRequestDialog
+          open={helpOpen}
+          onOpenChange={(open) => { setHelpOpen(open); if (!open && searchParams.get('help')) { const next = new URLSearchParams(searchParams); next.delete('help'); setSearchParams(next, { replace: true }); } }}
+          shift={activeShift}
+          clientName={activeShift ? clientMap[activeShift.client_id]?.full_name : ''}
+        />
         <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} onRequestLeave={() => setLeaveOpen(true)} />
         <LeaveRequestDialog open={leaveOpen} onOpenChange={setLeaveOpen} workerId={user.id} />
         <NoteDialog
