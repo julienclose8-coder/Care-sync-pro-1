@@ -83,7 +83,6 @@ export default function HelpRequestDialog({ open, onOpenChange, shift, clientNam
           </div>
         ) : (
           <div className="space-y-4">
-            <p role="note" className="rounded-lg bg-red-600 px-3 py-2 text-center text-sm font-bold text-white">If it's an emergency, call 000.</p>
             <div className="space-y-2" role="group" aria-label="Help checklist">
               {tick(called000, '000 has been called', () => setCalled000((v) => !v), true)}
               {HELP_REASONS.map((r) => tick(ticked.includes(r.id), r.label, () => toggle(r.id)))}
@@ -95,6 +94,7 @@ export default function HelpRequestDialog({ open, onOpenChange, shift, clientNam
               {sending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Siren className="w-5 h-5" />} Send help request
             </Button>
             {callButtons}
+            <p role="note" className="pt-1 text-center text-sm text-muted-foreground">If it's an emergency, call 000.</p>
           </div>
         )}
       </DialogContent>
