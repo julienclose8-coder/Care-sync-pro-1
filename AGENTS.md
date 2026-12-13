@@ -13,6 +13,6 @@ CareSync Pro is a care-agency app holding client personal and health information
 
 ## Working notes
 
-- Every table has RLS. New tables need policies before they hold data. Security-definer helpers live in the `private` schema.
+- Every table has RLS. New tables need policies before they hold data, including the restrictive `"two-step login"` policy (`using (private.two_step_ok()) with check (private.two_step_ok())`) from `20261213000000_two_step_login.sql`. Security-definer helpers live in the `private` schema.
 - Never put secrets in `VITE_` variables or commit `.env.local`.
 - Run `npm run lint` and `npm run build` before finishing frontend changes.

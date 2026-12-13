@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import DeleteAccountButton from '@/components/account/DeleteAccountButton';
+import TwoStepLoginButton from '@/components/account/TwoStepLoginButton';
 
 export default function ProfileDialog({ open, onOpenChange, onSaved, onRequestLeave }) {
   const [phone, setPhone] = useState("");
@@ -64,7 +65,7 @@ export default function ProfileDialog({ open, onOpenChange, onSaved, onRequestLe
             <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save profile"}</Button>
           </DialogFooter>
         </form>
-        <div className="border-t pt-3"><DeleteAccountButton /></div>
+        <div className="border-t pt-3 flex flex-wrap gap-2"><TwoStepLoginButton /><DeleteAccountButton /></div>
       </DialogContent>
     </Dialog>
   );

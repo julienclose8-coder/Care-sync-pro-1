@@ -101,6 +101,48 @@ const auth = {
     if (redirectTo) window.location.href = redirectTo;
   },
 
+  // Two-step login with an authenticator app (TOTP), through Supabase Auth MFA.
+  mfa: {
+    // { required, enabled }: required is true when this session still needs a code.
+    async status() {
+      const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (error) throw authError(error, 'Unable to check two-step login');
+      return { required: data.currentLevel === 'aal1' && data.nextLevel === 'aal2', enabled: data.nextLevel === 'aal2' };
+    },
+
+    // Verified authenticator apps on this account.
+    async factors() {
+      const { data, error } = await supabase.auth.mfa.listFactors();
+      if (error) throw authError(error, 'Unable to load two-step login');
+      return (data?.totp || []).filter((f) => f.status === 'verified');
+    },
+
+    // Starts setup. Returns { factorId, qrCode (SVG data URL), secret }.
+    async enroll() {
+      // Clear any half-finished setup first, so a fresh QR code can be made.
+      const { data: list } = await supabase.auth.mfa.listFactors();
+      for (const f of list?.all || []) {
+        if (f.factor_type === 'totp' && f.status !== 'verified') await supabase.auth.mfa.unenroll({ factorId: f.id });
+      }
+      const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Authenticator ${new Date().toISOString().slice(0, 10)}` });
+      if (error) throw authError(error, 'Unable to start two-step login setup');
+      return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
+    },
+
+    // Checks a 6-digit code. Finishes setup, or completes sign-in for this session.
+    async verify(factorId, code) {
+      const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: code.trim() });
+      if (error) throw authError(error, 'That code did not work. Check the time on your phone and try again.');
+    },
+
+    async unenroll(factorId) {
+      const { error } = await supabase.auth.mfa.unenroll({ factorId });
+      if (error) throw authError(error, 'Unable to turn off two-step login');
+      // Drop the old aal2 claim so the session matches the account again.
+      await supabase.auth.refreshSession();
+    },
+  },
+
   redirectToLogin(returnTo = window.location.href) {
     const target = new URL(returnTo, window.location.origin);
     const path = target.origin === window.location.origin ? target.pathname + target.search : '/';

@@ -5,7 +5,7 @@ Care agency app for NDIS and disability support: clients, care notes, rosters, t
 - **Frontend:** React 18 + Vite + Tailwind (`src/`). Builds to static files in `dist/`.
 - **Backend:** Supabase, Sydney region (`ap-southeast-2`), project `wcrbdotwhvbukzcscktb`.
   - Postgres with Row Level Security on every table (`supabase/migrations/`).
-  - Supabase Auth for sign-in (email + password, email codes, password reset).
+  - Supabase Auth for sign-in (email + password, email codes, password reset, optional two-step login with an authenticator app).
   - Private `documents` storage bucket; files open through short-lived signed links.
   - One Edge Function, `api`, that serves every server action (`supabase/functions/api/`).
 
@@ -54,6 +54,8 @@ In Supabase under Authentication:
 - **Email templates:** the sign-up confirmation email must include `{{ .Token }}`, because the app asks for the 6-digit code.
 - **SMTP:** set a custom SMTP sender for production; the built-in sender is rate-limited.
 - Turn on leaked-password protection.
+- **Multi-Factor:** keep TOTP (App Authenticator) enabled. Anyone can turn on two-step login from their account menu ("Two-step login"). Once on, the database and server functions refuse password-only sessions for that person until they enter an authenticator code.
+- **Lost authenticator:** after checking the person's identity, remove their factor in Supabase under Authentication > Users > (the user) > Multi-Factor Authenticated factors. They can then sign in with their password and set it up again.
 
 ## First admin
 

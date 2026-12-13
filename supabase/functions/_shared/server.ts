@@ -26,7 +26,18 @@ export const authService = () => service().auth;
 
 export type AppUser = { id: string; email: string; full_name: string; role: string; is_owner?: boolean; organisation_id?: string | null; is_platform_admin?: boolean; [key: string]: unknown };
 
-export const platformEntities = () => createEntities(service(), { platform: true });
+// The assurance level in a Supabase access token ('aal1' password, 'aal2' two-step).
+// Only read after auth.getUser(token) has accepted the token.
+function tokenAal(token: string): string | undefined {
+  try {
+    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(part + '='.repeat((4 - (part.length % 4)) % 4))).aal;
+  } catch {
+    return undefined;
+  }
+}
+
+export const platformEntities =() => createEntities(service(), { platform: true });
 
 export function createAppClient(req: Request) {
   const authorization = req.headers.get('Authorization') || '';
@@ -41,6 +52,10 @@ export function createAppClient(req: Request) {
     if (!token) return null;
     const { data, error } = await service().auth.getUser(token);
     if (error || !data?.user) return null;
+    // Two-step login: once someone has an authenticator app, a password-only session
+    // (aal1) is not enough. Same rule as the "two-step login" database policies.
+    const hasVerifiedFactor = (data.user.factors || []).some((f) => f.status === 'verified');
+    if (hasVerifiedFactor && tokenAal(token) !== 'aal2') return null;
     const { data: profile } = await service().from('profiles').select('*').eq('id', data.user.id).maybeSingle();
     return { full_name: '', role: 'user', ...(profile || {}), id: data.user.id, email: data.user.email || '' } as AppUser;
   })());

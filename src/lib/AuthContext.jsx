@@ -9,17 +9,24 @@ export const AuthProvider = ({ children }) => {
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [authError, setAuthError] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
+  // Signed in with a password, but two-step login still needs a code from the authenticator app.
+  const [mfaRequired, setMfaRequired] = useState(false);
 
   const checkUserAuth = useCallback(async () => {
     setIsLoadingAuth(true);
     try {
-      const currentUser = await api.auth.me();
+      if (!(await api.auth.isAuthenticated())) throw new Error('Signed out');
+      const { required } = await api.auth.mfa.status();
+      setMfaRequired(required);
+      // Until the code is entered, the database shares nothing, so skip the profile.
+      const currentUser = required ? null : await api.auth.me();
       setUser(currentUser);
       setIsAuthenticated(true);
       setAuthError(null);
     } catch {
       setUser(null);
       setIsAuthenticated(false);
+      setMfaRequired(false);
     } finally {
       setIsLoadingAuth(false);
       setAuthChecked(true);
@@ -30,7 +37,7 @@ export const AuthProvider = ({ children }) => {
     checkUserAuth();
     // Keep the app in step with sign-in, sign-out and token refreshes.
     const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED' || event === 'MFA_CHALLENGE_VERIFIED') {
         setTimeout(checkUserAuth, 0);
       }
     });
@@ -40,6 +47,7 @@ export const AuthProvider = ({ children }) => {
   const logout = (shouldRedirect = true) => {
     setUser(null);
     setIsAuthenticated(false);
+    setMfaRequired(false);
     api.auth.logout(shouldRedirect ? '/login' : null);
   };
 
@@ -51,6 +59,7 @@ export const AuthProvider = ({ children }) => {
     <AuthContext.Provider value={{
       user,
       isAuthenticated,
+      mfaRequired,
       isLoadingAuth,
       isLoadingPublicSettings: false,
       authError,

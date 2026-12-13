@@ -18,6 +18,7 @@ import { SUPPORT_SETTINGS, supportSetting } from "@/lib/supportSettings";
 import ComplaintPortalLink from '@/components/complaints/ComplaintPortalLink';
 import PullToRefresh from '@/components/mobile/PullToRefresh';
 import DeleteAccountButton from '@/components/account/DeleteAccountButton';
+import TwoStepLoginButton from '@/components/account/TwoStepLoginButton';
 
 const REQUEST_STYLES = {
   pending: "bg-amber-100 text-amber-700",
@@ -261,7 +262,7 @@ export default function ClientPortal({ user, client, preview = false }) {
                 <InfoRow icon={HeartPulse} label="Support needs" value={client.support_needs} />
                 {client.preferences && <InfoRow icon={HeartPulse} label="Preferences" value={client.preferences} />}
                 <InfoRow icon={ShieldAlert} label="Emergency contact" value={client.emergency_contact} />
-                <div className="border-t pt-3"><DeleteAccountButton /></div>
+                <div className="border-t pt-3 flex flex-wrap gap-2"><TwoStepLoginButton /><DeleteAccountButton /></div>
               </CardContent>
             </Card>
           </fieldset></TabsContent>
