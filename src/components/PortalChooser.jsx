@@ -47,7 +47,7 @@ export function SwitchPortalButton({ portal, onClick }) {
       size="sm"
       variant="outline"
       onClick={onClick}
-      className={`fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] right-4 z-50 inline-flex h-11 min-h-11 items-center justify-center rounded-full border bg-background px-4 text-sm font-medium leading-none text-foreground shadow-lg ${portal === 'admin' ? 'preview-admin' : ''}`}
+      className={`fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] right-4 z-50 inline-flex h-11 min-h-11 items-center justify-center rounded-full border bg-background px-4 text-sm font-medium leading-none text-foreground shadow-lg ${portal === 'admin' || portal === 'worker' ? 'preview-admin' : ''}`}
     >
       Switch portal
     </Button>

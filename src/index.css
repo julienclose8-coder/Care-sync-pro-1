@@ -139,7 +139,7 @@ textarea, input, article, p, .whitespace-pre-wrap, [contenteditable="true"] {
   -webkit-touch-callout: default;
 }
 @media (max-width: 767px) {
-  .admin-content { padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0px) + env(safe-area-inset-top, 0px)); }
+  .admin-content, .worker-content { padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0px) + env(safe-area-inset-top, 0px)); }
   .preview-admin { bottom: calc(6rem + env(safe-area-inset-bottom, 0px) + env(safe-area-inset-top, 0px)); }
 }
 @media (max-width: 767px) {
