@@ -18,6 +18,7 @@ import rosterAcknowledgements from './handlers/rosterAcknowledgements.ts';
 import rosterInsights from './handlers/rosterInsights.ts';
 import rosterRecommendations from './handlers/rosterRecommendations.ts';
 import saveRosterShifts from './handlers/saveRosterShifts.ts';
+import shiftAlerts from './handlers/shiftAlerts.ts';
 import staffAccess from './handlers/staffAccess.ts';
 import workerLeave from './handlers/workerLeave.ts';
 import workerTimesheet from './handlers/workerTimesheet.ts';
@@ -40,6 +41,7 @@ const handlers: Record<string, (req: Request) => Promise<Response>> = {
   rosterInsights,
   rosterRecommendations,
   saveRosterShifts,
+  shiftAlerts,
   staffAccess,
   workerLeave,
   workerTimesheet,

@@ -4,6 +4,7 @@ import { BookOpen, LogOut, Plane, UserRound, ChevronRight, Siren } from 'lucide-
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import ComplaintPortalLink from '@/components/complaints/ComplaintPortalLink';
+import PushNotificationsCard from '@/components/help/PushNotificationsCard';
 
 const Row = ({ icon: Icon, label, hint, ...props }) => {
   const Comp = props.to ? Link : 'button';
@@ -40,6 +41,8 @@ export default function WorkerProfileTab({ user, upcomingCount, hoursDone, onEdi
         <Row icon={BookOpen} label="Policies" to="/policies" />
         <Row icon={BookOpen} label="NDIS guide" to="/ndis-guide" />
       </div>
+
+      <PushNotificationsCard />
 
       <ComplaintPortalLink type="internal" />
 

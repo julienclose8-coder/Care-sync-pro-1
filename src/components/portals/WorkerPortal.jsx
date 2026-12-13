@@ -4,6 +4,7 @@ import { api } from '@/api/client';
 import { HeartHandshake, Loader2, Siren } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import HelpRequestDialog from '@/components/help/HelpRequestDialog';
+import CheckInDialog from '@/components/help/CheckInDialog';
 import { workedHours } from "@/lib/format";
 import { sydneyNow } from '@/lib/shiftTiming';
 import NoteDialog from "@/components/notes/CareNoteDialog";
@@ -42,6 +43,9 @@ export default function WorkerPortal({ user }) {
   const [now, setNow] = useState(sydneyNow);
   // Help: opened from the Help buttons or the phone's home-screen shortcut (?help=1).
   const [helpOpen, setHelpOpen] = useState(() => searchParams.get('help') === '1');
+  // Check-in after a shift ran over: from the notification (?checkin=<shift id>) or the working page.
+  const [checkInId, setCheckInId] = useState(() => searchParams.get('checkin') || '');
+  useEffect(() => { const id = searchParams.get('checkin'); if (id) setCheckInId(id); }, [searchParams]);
 
   const load = async () => {
     const [all, clients, myNotes] = await Promise.all([
@@ -76,6 +80,7 @@ export default function WorkerPortal({ user }) {
   const setTab = (id) => {
     const next = new URLSearchParams(searchParams);
     next.delete('help');
+    next.delete('checkin');
     if (id === 'home') next.delete('tab'); else next.set('tab', id);
     setSearchParams(next);
     window.scrollTo({ top: 0 });
@@ -112,6 +117,7 @@ export default function WorkerPortal({ user }) {
   };
 
   const activeShift = shifts.find((s) => s.clock_in && !s.clock_out && s.status === 'scheduled') || null;
+  const checkInShift = checkInId ? shifts.find((s) => s.id === checkInId && s.clock_in && !s.clock_out) || null : null;
   const openNote = (shift) => setNoteFor({ shift, existing: notesByShift[shift.id] || null });
   const editNote = (note) => setNoteFor({ shift: note.shift_id ? shiftMap[note.shift_id] || null : null, existing: note, clientId: note.client_id });
   const noteClient = noteFor ? clientMap[noteFor.shift?.client_id || noteFor.clientId] || { id: noteFor.shift?.client_id || noteFor.clientId } : null;
@@ -150,7 +156,7 @@ export default function WorkerPortal({ user }) {
 
       <PullToRefresh as="main" onRefresh={load} className="worker-content max-w-4xl mx-auto p-4 md:p-8">
         {clockError && <p role="alert" className="mb-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{clockError}</p>}
-        {tab === 'home' && <WorkerHomeTab user={user} upcoming={upcoming} cancelled={cancelled} now={now} cardProps={cardProps} onReload={load} onLeave={() => setLeaveOpen(true)} onHelp={() => setHelpOpen(true)} />}
+        {tab === 'home' && <WorkerHomeTab user={user} upcoming={upcoming} cancelled={cancelled} now={now} cardProps={cardProps} onReload={load} onLeave={() => setLeaveOpen(true)} onHelp={() => setHelpOpen(true)} onCheckIn={(s) => setCheckInId(s.id)} />}
         {tab === 'timesheet' && <WorkerTimesheetTab workerId={user.id} hoursDone={hoursDone} reloadKey={reloadKey} />}
         {tab === 'notes' && <WorkerNotesTab needsNote={needsNote} notes={notes} shiftMap={shiftMap} clientMap={clientMap} onNote={openNote} onAi={setAiFor} onEditNote={editNote} />}
         {tab === 'profile' && <WorkerProfileTab user={user} upcomingCount={upcoming.length} hoursDone={hoursDone} onEditProfile={() => setProfileOpen(true)} onLeave={() => setLeaveOpen(true)} />}
@@ -160,6 +166,14 @@ export default function WorkerPortal({ user }) {
           onOpenChange={(open) => { setHelpOpen(open); if (!open && searchParams.get('help')) { const next = new URLSearchParams(searchParams); next.delete('help'); setSearchParams(next, { replace: true }); } }}
           shift={activeShift}
           clientName={activeShift ? clientMap[activeShift.client_id]?.full_name : ''}
+        />
+        <CheckInDialog
+          open={!!checkInShift}
+          shift={checkInShift}
+          clientName={checkInShift ? clientMap[checkInShift.client_id]?.full_name : ''}
+          onOpenChange={(open) => { if (!open) { setCheckInId(''); if (searchParams.get('checkin')) { const next = new URLSearchParams(searchParams); next.delete('checkin'); setSearchParams(next, { replace: true }); } } }}
+          onClockOff={(s) => clock(s, 'out')}
+          onHelp={() => setHelpOpen(true)}
         />
         <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} onRequestLeave={() => setLeaveOpen(true)} />
         <LeaveRequestDialog open={leaveOpen} onOpenChange={setLeaveOpen} workerId={user.id} />

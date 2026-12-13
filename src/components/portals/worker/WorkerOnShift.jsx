@@ -21,7 +21,7 @@ const minutesSince = (hhmm, nowMinutes) => {
 
 // The working page: opens on the home tab while a worker is clocked on. Help
 // first, then what this shift is about and the client's help notes.
-export default function WorkerOnShift({ shift: s, client, note, now, clockBusy, onClock, onAi, onNote, onHelp, activities, checklists, user, onSaved }) {
+export default function WorkerOnShift({ shift: s, client, note, now, clockBusy, onClock, onAi, onNote, onHelp, onCheckIn, activities, checklists, user, onSaved }) {
   const [goals, setGoals] = useState([]);
   useEffect(() => {
     if (!s.goal_ids?.length) return setGoals([]);
@@ -29,12 +29,27 @@ export default function WorkerOnShift({ shift: s, client, note, now, clockBusy, 
   }, [s.id]);
   const clientName = client?.full_name || 'Client';
   const onFor = minutesSince(s.clock_in, now.minutes);
+  // Past the rostered finish (same day, or an overnight shift's next morning)?
+  const [eh, em] = String(s.end_time || '').split(':').map(Number);
+  const endMinutes = (eh || 0) * 60 + (em || 0);
+  const overnight = String(s.end_time) <= String(s.start_time);
+  const overdue = overnight ? now.date > s.date && now.minutes >= endMinutes : now.date > s.date || now.minutes >= endMinutes;
   const place = s.support_setting === 'centre_based' ? [s.centre_name, s.centre_address].filter(Boolean).join(', ') : client?.address;
   const needs = [...(Array.isArray(client?.support_need_items) ? client.support_need_items.map((n) => `• ${n.label}`) : []), client?.support_needs].filter(Boolean).join('\n');
   const shiftGoals = goals.filter((g) => (s.goal_ids || []).includes(g.id));
 
   return (
     <div className="space-y-4" data-on-shift={s.id}>
+      {overdue && (
+        <div role="alert" className="rounded-xl border-2 border-amber-400 bg-amber-50 p-4 space-y-3">
+          <p className="font-semibold text-amber-900">It's finishing time. Your shift ended at {formatTime(s.end_time)}.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button className="h-12 bg-slate-900 hover:bg-slate-800" disabled={clockBusy} onClick={() => onClock(s, 'out')}><LogOut className="w-4 h-4" /> Clock off</Button>
+            <Button variant="outline" className="h-12" onClick={onCheckIn}>Still working</Button>
+          </div>
+        </div>
+      )}
+
       <Card className="overflow-hidden border-2 border-slate-900 shadow-md">
         <div className="bg-slate-900 px-4 py-3 text-white flex items-center justify-between gap-3">
           <div className="min-w-0">

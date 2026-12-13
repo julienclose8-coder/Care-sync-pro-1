@@ -24,6 +24,8 @@ jobs:
           version: latest
       - name: Deploy the api function
         run: supabase functions deploy api --project-ref "$PROJECT_REF" --use-api --yes
+      - name: Deploy the cron function (timed shift alerts)
+        run: supabase functions deploy cron --project-ref "$PROJECT_REF" --use-api --no-verify-jwt --yes
 
   build:
     runs-on: ubuntu-latest

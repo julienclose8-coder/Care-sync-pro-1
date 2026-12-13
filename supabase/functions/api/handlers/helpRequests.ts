@@ -5,6 +5,7 @@
 //
 // Actions: contacts, create, mine, open (managers), update (managers).
 import { createAppClient } from '../../_shared/server.ts';
+import { pushToUsers } from '../../_shared/push.ts';
 
 export const HELP_REASONS: Record<string, string> = {
   need_backup: 'Need another worker / backup',
@@ -12,6 +13,7 @@ export const HELP_REASONS: Record<string, string> = {
   behaviour: 'Behaviour of concern escalating',
   worker_unsafe: 'I feel unsafe',
   worker_injured: 'I am injured or unwell',
+  not_clocked_off: 'Not clocked off after the shift',
   other: 'Other',
 };
 
@@ -40,7 +42,7 @@ async function handler(req: Request) {
     if (action === 'contacts') return Response.json({ contacts: contactsOf(await listAdmins()) });
 
     if (action === 'create') {
-      const reason = HELP_REASONS[body.reason] ? body.reason : 'other';
+      const reason = HELP_REASONS[body.reason] && body.reason !== 'not_clocked_off' ? body.reason : 'other';
       const message = clean(body.message, 1000);
       const latitude = coord(body.latitude, 90);
       const longitude = latitude == null ? null : coord(body.longitude, 180);
@@ -63,6 +65,7 @@ async function handler(req: Request) {
       catch (error) { if (!missingTable(error)) throw error; }
 
       const admins = await listAdmins();
+      await pushToUsers(admins.map((u: any) => u.id), { title: `HELP: ${name} needs help`, body: `${HELP_REASONS[reason]}${client ? ` · with ${client.full_name}` : ''}${message ? ` · ${message}` : ''}`, url: '/', tag: `help-${saved?.id || Date.now()}`, requireInteraction: true });
       const emails = admins.filter((u: any) => u.email).map((u: any) => u.email);
       if (emails.length) {
         const origin = req.headers.get('Origin') || 'https://caresyncpro1.com';

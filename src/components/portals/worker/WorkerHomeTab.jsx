@@ -10,10 +10,11 @@ import RosterAcknowledgements from '@/components/roster/RosterAcknowledgements';
 import WorkerShiftCard from '@/components/portals/worker/WorkerShiftCard';
 import WorkerOnShift from '@/components/portals/worker/WorkerOnShift';
 import MyClientsSection from '@/components/portals/MyClientsSection';
+import PushNotificationsCard from '@/components/help/PushNotificationsCard';
 
 // Home: the shift to act on right now (clock on / clock off) or the next
 // shift, then the rest of the roster.
-export default function WorkerHomeTab({ user, upcoming, cancelled, now, cardProps, onReload, onLeave, onHelp }) {
+export default function WorkerHomeTab({ user, upcoming, cancelled, now, cardProps, onReload, onLeave, onHelp, onCheckIn }) {
   const actOn = shiftToActOn(upcoming, now);
   const next = actOn || upcoming.find((s) => !s.needs_replacement) || upcoming[0];
   const rest = upcoming.filter((s) => s !== next);
@@ -21,8 +22,10 @@ export default function WorkerHomeTab({ user, upcoming, cancelled, now, cardProp
 
   return (
     <div className="space-y-6">
+      <PushNotificationsCard compact />
+
       {actOn?.clock_in ? (
-        <WorkerOnShift shift={actOn} onHelp={() => onHelp(actOn)} {...cardProps(actOn)} />
+        <WorkerOnShift shift={actOn} onHelp={() => onHelp(actOn)} onCheckIn={() => onCheckIn(actOn)} {...cardProps(actOn)} />
       ) : next ? (
         <WorkerShiftCard hero ready={!!actOn} heading={heading} shift={next} {...cardProps(next)} />
       ) : (

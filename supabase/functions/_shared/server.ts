@@ -20,6 +20,10 @@ const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 let serviceClient: SupabaseClient | null = null;
 const service = () => (serviceClient ??= createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } }));
 
+// Unlimited database access (skips the access rules and organisations). Only for
+// server jobs with no signed-in person, such as the timed shift alerts.
+export const serviceDb = () => service();
+
 // Supabase Auth admin calls (invites, password emails). Server-side only.
 export const authAdmin = () => service().auth.admin;
 export const authService = () => service().auth;

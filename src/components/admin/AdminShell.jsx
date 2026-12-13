@@ -24,6 +24,7 @@ import DeleteAccountButton from '@/components/account/DeleteAccountButton';
 import { usePageRefresh } from '@/hooks/usePullToRefresh';
 import BottomTabBar from '@/components/BottomTabBar';
 import HelpRequestAlerts from '@/components/help/HelpRequestAlerts';
+import PushNotificationsCard from '@/components/help/PushNotificationsCard';
 
 const NAV = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -146,7 +147,7 @@ export default function AdminShell({ user }) {
         </header>
 
         <main key={`${section}:${tabRootVersion}`} className="admin-content p-4 md:p-10 max-w-6xl">
-          <div className="mb-6 empty:hidden"><HelpRequestAlerts /></div>
+          <div className="mb-6 space-y-4 empty:hidden"><HelpRequestAlerts />{section === 'overview' && <PushNotificationsCard compact audience="manager" />}</div>
           {!data ? (
             <div className="flex justify-center py-24">
               <Loader2 className="w-7 h-7 animate-spin text-primary" />

@@ -7,4 +7,6 @@ export const HELP_REASONS = [
   { id: 'worker_injured', label: "I'm hurt or unwell" },
   { id: 'other', label: 'Other' },
 ];
-export const helpReasonLabel = (id) => HELP_REASONS.find((r) => r.id === id)?.label || 'Other';
+// Raised by the timed shift alerts, not picked by workers.
+const SYSTEM_REASONS = [{ id: 'not_clocked_off', label: 'Not clocked off after shift' }];
+export const helpReasonLabel = (id) => [...HELP_REASONS, ...SYSTEM_REASONS].find((r) => r.id === id)?.label || 'Other';
