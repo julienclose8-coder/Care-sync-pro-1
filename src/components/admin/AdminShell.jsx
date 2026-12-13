@@ -21,6 +21,7 @@ import RecommendationsSection from '@/components/admin/RecommendationsSection';
 import { useNavigate } from 'react-router-dom';
 import useAdminTabHistory from '@/hooks/useAdminTabHistory';
 import DeleteAccountButton from '@/components/account/DeleteAccountButton';
+import TwoStepLoginButton from '@/components/account/TwoStepLoginButton';
 import { usePageRefresh } from '@/hooks/usePullToRefresh';
 import BottomTabBar from '@/components/BottomTabBar';
 
@@ -112,6 +113,7 @@ export default function AdminShell({ user }) {
           >
             <LogOut className="w-4 h-4" /> Sign out
           </button>
+          <TwoStepLoginButton className="justify-start px-0 text-muted-foreground" />
           <DeleteAccountButton className="justify-start px-0 text-destructive" />
         </div>
       </aside>
@@ -123,7 +125,8 @@ export default function AdminShell({ user }) {
               <HeartHandshake className="w-4 h-4" />
             </div>
             <p className="font-heading font-extrabold">Support Hub</p>
-            <DeleteAccountButton className="ml-auto px-2 text-xs text-destructive" />
+            <TwoStepLoginButton compact className="ml-auto px-2 text-muted-foreground" />
+            <DeleteAccountButton className="px-2 text-xs text-destructive" />
             <button onClick={() => api.auth.logout()} className="ml-auto text-muted-foreground">
               <LogOut className="w-4 h-4" />
             </button>
