@@ -10,9 +10,9 @@ import { pushToUsers } from '../../_shared/push.ts';
 // The checklist a worker ticks (keep in step with src/lib/helpReasons.js).
 export const HELP_REASONS: Record<string, string> = {
   need_help: 'Help needed',
-  worker_unsafe: 'Unsafe',
+  worker_unsafe: 'I feel or am unsafe',
   client_unwell: 'Client unwell',
-  behaviour: 'Behaviour',
+  behaviour: 'Behaviours of concern',
   code_yellow: 'Code Yellow',
   code_orange: 'Code Orange',
 };

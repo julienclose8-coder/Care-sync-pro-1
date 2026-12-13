@@ -2,9 +2,9 @@
 // supabase/functions/api/handlers/helpRequests.ts.
 export const HELP_REASONS = [
   { id: 'need_help', label: 'Help' },
-  { id: 'worker_unsafe', label: 'Unsafe' },
+  { id: 'worker_unsafe', label: 'I feel or am unsafe' },
   { id: 'client_unwell', label: 'Client unwell' },
-  { id: 'behaviour', label: 'Behaviour' },
+  { id: 'behaviour', label: 'Behaviours of concern' },
   { id: 'code_yellow', label: 'Code Yellow' },
   { id: 'code_orange', label: 'Code Orange' },
 ];
