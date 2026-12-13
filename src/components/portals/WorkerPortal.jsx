@@ -5,6 +5,7 @@ import { HeartHandshake, Loader2, Siren } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import HelpRequestDialog from '@/components/help/HelpRequestDialog';
 import CheckInDialog from '@/components/help/CheckInDialog';
+import ClientInfoDialog from '@/components/portals/ClientInfoDialog';
 import { workedHours } from "@/lib/format";
 import { sydneyNow } from '@/lib/shiftTiming';
 import NoteDialog from "@/components/notes/CareNoteDialog";
@@ -37,6 +38,7 @@ export default function WorkerPortal({ user }) {
   const [clockError, setClockError] = useState('');
   const [sickFor, setSickFor] = useState(null);
   const [aiFor, setAiFor] = useState(null);
+  const [profileClient, setProfileClient] = useState(null);
   const [activities, setActivities] = useState([]);
   const [checklists, setChecklists] = useState([]);
   const [reloadKey, setReloadKey] = useState(0);
@@ -131,6 +133,7 @@ export default function WorkerPortal({ user }) {
     onSick: setSickFor,
     onAi: setAiFor,
     onNote: openNote,
+    onClientProfile: setProfileClient,
     activities,
     checklists,
     user,
@@ -167,6 +170,7 @@ export default function WorkerPortal({ user }) {
           shift={activeShift}
           clientName={activeShift ? clientMap[activeShift.client_id]?.full_name : ''}
         />
+        <ClientInfoDialog client={profileClient} user={user} onOpenChange={() => setProfileClient(null)} onSaved={load} />
         <CheckInDialog
           open={!!checkInShift}
           shift={checkInShift}

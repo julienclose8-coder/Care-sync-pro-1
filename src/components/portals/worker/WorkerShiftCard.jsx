@@ -1,5 +1,5 @@
 import React from 'react';
-import { LogIn, LogOut, FileText, ThermometerSun, Siren, Sparkles, MapPin } from 'lucide-react';
+import { LogIn, LogOut, FileText, ThermometerSun, Siren, Sparkles, MapPin, UserRound } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -13,7 +13,7 @@ const shiftKind = (s) => `${s.service_type || 'Support'}${s.support_ratio && s.s
 // One rostered shift with everything a worker can do on it. `hero` is the big
 // card at the top of the home screen (clock on / next shift); the rest are
 // compact list cards.
-export default function WorkerShiftCard({ shift: s, client, note, now, hero = false, heading, ready = false, clockBusy, onClock, onSick, onAi, onNote, activities, checklists, user, onSaved }) {
+export default function WorkerShiftCard({ shift: s, client, note, now, hero = false, heading, ready = false, clockBusy, onClock, onSick, onAi, onNote, onClientProfile, activities, checklists, user, onSaved }) {
   const today = now.date;
   const clientName = client?.full_name || 'Client';
   const sickOpen = canCallInSick(s.date);
@@ -44,6 +44,9 @@ export default function WorkerShiftCard({ shift: s, client, note, now, hero = fa
       <Button size="sm" variant="outline" onClick={() => onNote(s)}>
         <FileText className="w-4 h-4 mr-1" /> {note ? 'Edit note' : 'Add note'}
       </Button>
+      {client && onClientProfile && (
+        <Button size="sm" variant="outline" onClick={() => onClientProfile(client)}><UserRound className="w-4 h-4 mr-1" /> Client profile</Button>
+      )}
     </>
   );
 

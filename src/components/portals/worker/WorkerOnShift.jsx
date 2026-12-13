@@ -21,7 +21,7 @@ const minutesSince = (hhmm, nowMinutes) => {
 
 // The working page: opens on the home tab while a worker is clocked on. Help
 // first, then what this shift is about and the client's help notes.
-export default function WorkerOnShift({ shift: s, client, note, now, clockBusy, onClock, onAi, onNote, onHelp, onCheckIn, activities, checklists, user, onSaved }) {
+export default function WorkerOnShift({ shift: s, client, note, now, clockBusy, onClock, onAi, onNote, onHelp, onCheckIn, onClientProfile, activities, checklists, user, onSaved }) {
   const [goals, setGoals] = useState([]);
   useEffect(() => {
     if (!s.goal_ids?.length) return setGoals([]);
@@ -82,6 +82,7 @@ export default function WorkerOnShift({ shift: s, client, note, now, clockBusy, 
       {client?.emergency_contact && <Block icon={Phone} title="Emergency contact">{client.emergency_contact}</Block>}
 
       <div className="grid grid-cols-2 gap-2">
+        {client && onClientProfile && <Button variant="outline" className="h-12 col-span-2" onClick={() => onClientProfile(client)}><UserRound className="w-4 h-4" /> Client profile</Button>}
         <Button variant="outline" className="h-12" onClick={() => onAi(s)}><Sparkles className="w-4 h-4" /> AI note</Button>
         <Button variant="outline" className="h-12" onClick={() => onNote(s)}><FileText className="w-4 h-4" /> {note ? 'Edit note' : 'Add note'}</Button>
       </div>
