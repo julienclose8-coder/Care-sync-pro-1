@@ -61,7 +61,8 @@ function walkthroughGuide(extras) {
   return `\n\nShift walk-through. Ask in this order, one question at a time:
 1. Prerequisites. Ask what PPE they used${hasEquipment && extras.equipment.some((e) => e.kind === 'ppe') ? ' (name the PPE listed for this client)' : ' (for example gloves, mask or apron), or confirm none was needed'}.${hasEquipment ? ' Then ask about the client\'s equipment that applies to this shift, using its name. For mobility or transfer equipment ask whether it was used and how, for example "Did you push them in their wheelchair? Which chair did you use?". For a communication device ask whether it was used to communicate. If the client\'s profile says they cannot walk or need mobility support and no equipment is listed, ask how they got around and what equipment was used.' : ' If the client\'s profile says they cannot walk or need mobility support, ask how they got around and which equipment was used (for example which wheelchair, and whether it was the participant\'s own or ours).'}
 ${hasChecklists ? `2. Then go through each support activity's checklist. For each item marked [ ], ask a short yes/no question such as "Did you ...?" naming the activity. If the answer is no, partly or unclear, ask them to explain what happened before moving on. Do not ask about items already marked [x].` : '2. Ask which supports were delivered during the shift.'}
-3. Finally ask how the client responded and whether there is anything else to report (incidents, concerns, mood).
+3. Ask how the client responded and whether there is anything else to report (incidents, concerns, mood).
+4. Last, ask how the shift was for the worker themselves: anything that made it harder, such as heat, heavy pushing, old or broken equipment, or stress. They can say "nothing".
 Only set "complete" to true once every [ ] item has an answer and the prerequisites are covered.`;
 }
 
@@ -145,16 +146,21 @@ async function handler(req: Request) {
     }
     const transcript = history.map((m) => `${m.role === 'assistant' ? 'Assistant' : 'Support worker'}: ${m.text}`).join('\n');
     const subtypeClause = category === 'behavioural' && behavioural_subtype ? `Begin the note by noting this is a ${behavioural_subtype} behaviour. ` : '';
-    const prompt = `You are a professional care notes assistant. Using the support worker's answers below, write a complete, professional ${category.replace('_', ' ')} note for an Australian disability and community support service. Write in the past tense, be factual and objective, use clear sentences, and include only what the worker reported. Do not speculate, do not give medical advice, and do not invent details that were not provided. ${subtypeClause}Keep it concise (usually 3 to 6 sentences, longer when several supports were delivered).\n\nNote category guidance:\n${guide}\n\nClient and shift context (from their file):\n${contextBlock}\n\nConversation:\n${transcript}\n\nWrite the finished note now.${walkthrough && extras.checklists.length ? ' Mention which support activities were delivered, what was not done and why, and the PPE and equipment used.\n\nAlso fill "checklist_updates": one entry for each checklist item marked [ ] that the worker answered in the conversation. Copy activity_id and item exactly from the list below. Set done to true only if the worker said it was done; otherwise set done to false and put their explanation in reason. Leave out items they did not answer.\n' + extras.checklists.map((a) => a.items.filter((i) => !i.done).map((i) => `activity_id=${a.id} | item=${i.label}`).join('\n')).filter(Boolean).join('\n') : ''} Put only the note text in "content".`;
+    const prompt = `You are a professional care notes assistant. Using the support worker's answers below, write a complete, professional ${category.replace('_', ' ')} note for an Australian disability and community support service. Write in the past tense, be factual and objective, use clear sentences, and include only what the worker reported. Do not speculate, do not give medical advice, and do not invent details that were not provided. ${subtypeClause}Keep it concise (usually 3 to 6 sentences, longer when several supports were delivered).\n\nNote category guidance:\n${guide}\n\nClient and shift context (from their file):\n${contextBlock}\n\nConversation:\n${transcript}\n\nWrite the finished note now.${walkthrough && extras.checklists.length ? ' Mention which support activities were delivered, what was not done and why, and the PPE and equipment used.\n\nAlso fill "checklist_updates": one entry for each checklist item marked [ ] that the worker answered in the conversation. Copy activity_id and item exactly from the list below. Set done to true only if the worker said it was done; otherwise set done to false and put their explanation in reason. Leave out items they did not answer.\n' + extras.checklists.map((a) => a.items.filter((i) => !i.done).map((i) => `activity_id=${a.id} | item=${i.label}`).join('\n')).filter(Boolean).join('\n') : ''} The note has three parts. Put each in its own field:
+- "content" (Client note): what the client did and experienced, how they responded, and outcomes. Written about the client.
+- "evidence_note" (Evidence of support): what the support worker did for the client, as evidence of the NDIS support delivered: the actions taken, skills taught or practised, prompts, equipment and PPE used, and supports not delivered with the reason.
+- "worker_note" (Support worker note): only what the worker said about their own experience: strain, stress, heat, equipment problems or safety concerns for themselves. Leave it empty if they said nothing about this.`;
     const result = await app.asServiceRole.integrations.Core.InvokeLLM({
       prompt,
       response_json_schema: {
         type: 'object',
         properties: {
           content: { type: 'string' },
+          evidence_note: { type: 'string' },
+          worker_note: { type: 'string' },
           checklist_updates: { type: 'array', items: { type: 'object', properties: { activity_id: { type: 'string' }, item: { type: 'string' }, done: { type: 'boolean' }, reason: { type: 'string' } }, required: ['activity_id', 'item', 'done', 'reason'] } },
         },
-        required: ['content', 'checklist_updates'],
+        required: ['content', 'evidence_note', 'worker_note', 'checklist_updates'],
       },
     });
     // Keep only updates that match a real, unticked item on this shift.
@@ -162,7 +168,7 @@ async function handler(req: Request) {
     const updates = (Array.isArray(result.checklist_updates) ? result.checklist_updates : [])
       .filter((u) => u && open.has(`${u.activity_id}\u0000${u.item}`))
       .map((u) => ({ activity_id: u.activity_id, item: u.item, done: !!u.done, reason: u.done ? '' : String(u.reason || '').slice(0, 500) }));
-    return Response.json({ content: result.content || '', checklist_updates: walkthrough ? updates : [] });
+    return Response.json({ content: result.content || '', evidence_note: result.evidence_note || '', worker_note: result.worker_note || '', checklist_updates: walkthrough ? updates : [] });
   } catch (error) {
     return Response.json({ error: error.message || 'Unable to generate the note. Please try again.' }, { status: 500 });
   }

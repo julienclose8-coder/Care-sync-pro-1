@@ -21,6 +21,8 @@ export default function AiNoteAssistantDialog({ open, onOpenChange, client, clie
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [draft, setDraft] = useState('');
+  const [evidence, setEvidence] = useState('');
+  const [workerNote, setWorkerNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [updates, setUpdates] = useState([]);
@@ -30,7 +32,7 @@ export default function AiNoteAssistantDialog({ open, onOpenChange, client, clie
   useEffect(() => {
     if (open) {
       setCategory('support'); setSubtype('positive'); setPhase('setup');
-      setMessages([]); setInput(''); setDraft(''); setError(''); setUpdates([]);
+      setMessages([]); setInput(''); setDraft(''); setEvidence(''); setWorkerNote(''); setError(''); setUpdates([]);
     }
   }, [open]);
 
@@ -43,7 +45,7 @@ export default function AiNoteAssistantDialog({ open, onOpenChange, client, clie
         action: 'compile', category, behavioural_subtype: category === 'behavioural' ? subtype : '',
         client_id: client?.id, shift_id: shift?.id || '', messages: history,
       });
-      setDraft(res.data.content || '');
+      setDraft(res.data.content || ''); setEvidence(res.data.evidence_note || ''); setWorkerNote(res.data.worker_note || '');
       setUpdates(Array.isArray(res.data.checklist_updates) ? res.data.checklist_updates : []);
       setPhase('review');
     } catch (err) {
@@ -86,7 +88,7 @@ export default function AiNoteAssistantDialog({ open, onOpenChange, client, clie
       await api.functions.invoke('careNotes', {
         action: 'save', client_id: client?.id, shift_id: shift?.id || '',
         note_category: category, behavioural_subtype: category === 'behavioural' ? subtype : '',
-        content: draft.trim(), status: 'draft',
+        content: draft.trim(), ...(category !== 'locked_concern' ? { evidence_note: evidence.trim(), worker_note: workerNote.trim() } : {}), status: 'draft',
       });
       let ticked = 0;
       try { ticked = await applyChecklistUpdates(api, shift, updates, user); }
@@ -156,8 +158,15 @@ export default function AiNoteAssistantDialog({ open, onOpenChange, client, clie
       {clientId && phase === 'review' && (
         <div className="space-y-3">
           <div className="flex items-center gap-1.5"><Badge variant="secondary">{categoryLabel(category)}</Badge>{category === 'behavioural' && <Badge variant="outline">{subtype === 'positive' ? 'Positive' : 'Negative'}</Badge>}</div>
-          <Label htmlFor="ai-note-draft">Draft note — review and edit before saving</Label>
-          <Textarea id="ai-note-draft" value={draft} onChange={e => setDraft(e.target.value)} rows={8} maxLength={20000} className="min-h-[160px]" />
+          <p className="text-sm font-medium">Draft note — review and edit before saving</p>
+          <Label htmlFor="ai-note-draft">{category === 'locked_concern' ? 'Note' : 'Client note'}</Label>
+          <Textarea id="ai-note-draft" value={draft} onChange={e => setDraft(e.target.value)} rows={category === 'locked_concern' ? 8 : 4} maxLength={20000} />
+          {category !== 'locked_concern' && <>
+            <Label htmlFor="ai-note-evidence">Evidence of support</Label>
+            <Textarea id="ai-note-evidence" value={evidence} onChange={e => setEvidence(e.target.value)} rows={4} maxLength={10000} />
+            <Label htmlFor="ai-note-worker">Support worker note <span className="font-normal text-muted-foreground">(only you and managers see this)</span></Label>
+            <Textarea id="ai-note-worker" value={workerNote} onChange={e => setWorkerNote(e.target.value)} rows={2} maxLength={10000} placeholder="Nothing to add" />
+          </>}
           {updates.length > 0 && (
             <div className="rounded-lg border bg-muted/30 p-3 text-sm space-y-1">
               <p className="text-xs font-semibold text-muted-foreground">Shift checklist from your answers (saved with the note)</p>
