@@ -3,6 +3,7 @@ import { api } from '@/api/client';
 import {
   LayoutDashboard, Users, CalendarDays, Wallet, HeartHandshake, LogOut, Loader2, UserCog, ClipboardList, FileText,
   ShieldCheck, ListChecks, Sparkles, Building2, Settings2, School, Siren,
+  HeartPulse,
 } from "lucide-react";
 import Overview from "./Overview";
 import ClientsSection from "@/components/clients/ClientsSection";
@@ -24,10 +25,12 @@ import DeleteAccountButton from '@/components/account/DeleteAccountButton';
 import { usePageRefresh } from '@/hooks/usePullToRefresh';
 import BottomTabBar from '@/components/BottomTabBar';
 import HelpRequestAlerts from '@/components/help/HelpRequestAlerts';
+import MyStaffSection from '@/components/admin/MyStaffSection';
 import PushNotificationsCard from '@/components/help/PushNotificationsCard';
 
 const NAV = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "my-staff", label: "My staff", icon: HeartPulse },
   { id: "clients", label: "Client Profiles", icon: Users },
   { id: "notes", label: "Notes", icon: FileText },
   { id: "roster", label: "Roster", icon: CalendarDays },
@@ -147,7 +150,7 @@ export default function AdminShell({ user }) {
         </header>
 
         <main key={`${section}:${tabRootVersion}`} className="admin-content p-4 md:p-10 max-w-6xl">
-          <div className="mb-6 space-y-4 empty:hidden"><HelpRequestAlerts />{section === 'overview' && <PushNotificationsCard compact audience="manager" />}</div>
+          <div className="mb-6 space-y-4 empty:hidden">{section !== 'my-staff' && <HelpRequestAlerts />}{section === 'overview' && <PushNotificationsCard compact audience="manager" />}</div>
           {!data ? (
             <div className="flex justify-center py-24">
               <Loader2 className="w-7 h-7 animate-spin text-primary" />
@@ -155,6 +158,7 @@ export default function AdminShell({ user }) {
           ) : (
             <>
               {section === "overview" && <Overview data={data} onNavigate={setSection} onChanged={loadData} />}
+              {section === "my-staff" && <MyStaffSection />}
               {section === "clients" && <ClientsSection data={data} onChanged={loadData} />}
               {section === "notes" && <NotesSection data={data} onChanged={loadData} />}
               {section === "roster" && <RosterSection data={data} onChanged={loadData} />}
