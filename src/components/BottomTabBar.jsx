@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LayoutDashboard, Users, CalendarDays, UserCog, MoreHorizontal } from 'lucide-react';
+import { LayoutDashboard, Users, CalendarDays, HeartPulse, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
@@ -8,8 +8,8 @@ import useResetAdminTab from '@/hooks/useResetAdminTab';
 const TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'clients', label: 'Clients', icon: Users },
+  { id: 'my-staff', label: 'My staff', icon: HeartPulse },
   { id: 'roster', label: 'Roster', icon: CalendarDays },
-  { id: 'workers', label: 'Workers', icon: UserCog },
 ];
 export default function BottomTabBar({ section, items, onNavigate, onReselect }) {
   const [open, setOpen] = useState(false);

@@ -6,9 +6,12 @@
 //   unsubscribe   remove it
 //   test          send a test notification to the caller
 //   check_in      a worker answers the "are you OK?" request after a shift ran over
+//   staff_board   managers: today's shifts, who is on shift, and the alerts and
+//                 check-ins sent for each (the My staff page)
 import { createAppClient, serviceDb } from '../../_shared/server.ts';
 import { pushToUsers, vapidKeys } from '../../_shared/push.ts';
 import { CHECK_IN_ANSWERS } from '../../_shared/shiftAlerts.ts';
+import { sydneyDate } from '../../_shared/sydneyTime.ts';
 
 const missing = (error: any) => /(does not exist|Could not find|schema cache)/i.test(error?.message || '');
 const text = (value: unknown, max: number) => (typeof value === 'string' && value.length <= max ? value.trim() : '');
@@ -57,6 +60,37 @@ async function handler(req: Request) {
     const { error } = await db.from('shift_alerts').upsert({ shift_id: shift.id, kind: 'checkin_reply', organisation_id: shift.organisation_id, detail: { answer, at: new Date().toISOString() } }, { onConflict: 'shift_id,kind' });
     if (error && !missing(error)) throw error;
     return Response.json({ ok: true, answer: CHECK_IN_ANSWERS[answer] });
+  }
+
+  if (body.action === 'staff_board') {
+    if (user.role !== 'admin') return fail('Only managers can see this page.', 403);
+    const service = app.asServiceRole.entities;
+    const day = 24 * 3600 * 1000;
+    const today = sydneyDate();
+    const dates = [sydneyDate(Date.now() - day), today, sydneyDate(Date.now() + day)];
+    const shifts = (await service.Shift.filter({ date: { $in: dates } }, 'date', 1000))
+      .filter((s: any) => s.worker_id && s.status !== 'cancelled' && (s.date === today || (s.clock_in && !s.clock_out) || (s.date > today && s.status === 'scheduled')));
+    const clientIds = [...new Set(shifts.map((s: any) => s.client_id).filter(Boolean))];
+    const [clients, users] = await Promise.all([
+      clientIds.length ? service.Client.filter({ id: { $in: clientIds } }, 'full_name', 500) : [],
+      service.User.list('full_name', 1000).catch(() => []),
+    ]);
+    const people = Array.isArray(users) ? users : (users.items || []);
+    let alerts: any[] = [];
+    let setupNeeded = false;
+    if (shifts.length) {
+      const { data, error } = await db.from('shift_alerts').select('shift_id, kind, detail, created_date').eq('organisation_id', user.organisation_id).in('shift_id', shifts.map((s: any) => s.id));
+      if (error) { if (missing(error)) setupNeeded = true; else throw error; }
+      alerts = (data || []).map((a: any) => (a.kind === 'checkin_reply' ? { ...a, answer: CHECK_IN_ANSWERS[a.detail?.answer] || '' } : a));
+    }
+    return Response.json({
+      today,
+      setup_needed: setupNeeded,
+      shifts: shifts.map((s: any) => ({ id: s.id, date: s.date, start_time: s.start_time, end_time: s.end_time, clock_in: s.clock_in, clock_out: s.clock_out, status: s.status, client_id: s.client_id, worker_id: s.worker_id, worker_name: s.worker_name, service_type: s.service_type, needs_replacement: s.needs_replacement, support_setting: s.support_setting, centre_name: s.centre_name })),
+      clients: clients.map((c: any) => ({ id: c.id, full_name: c.full_name, address: c.address })),
+      workers: people.filter((p: any) => shifts.some((s: any) => s.worker_id === p.id)).map((p: any) => ({ id: p.id, full_name: p.full_name || p.email, phone: p.phone || '' })),
+      alerts,
+    });
   }
 
   return fail('Unknown action.');

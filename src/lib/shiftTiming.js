@@ -50,3 +50,15 @@ export function startsIn(shift, now = sydneyNow()) {
   if (days === 1) return 'tomorrow';
   return `in ${days} days`;
 }
+
+// Minutes since the shift's rostered finish (negative before it). Handles overnight shifts.
+export function minutesPastEnd(shift, now = sydneyNow()) {
+  const length = endMinutes(shift) - toMinutes(shift.start_time);
+  return -minutesUntilStart(shift, now) - length;
+}
+
+export const formatMinutes = (mins) => {
+  const m = Math.max(0, Math.round(mins));
+  const h = Math.floor(m / 60);
+  return h ? `${h} h ${m % 60} min` : `${m} min`;
+};
