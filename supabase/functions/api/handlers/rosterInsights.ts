@@ -1,4 +1,5 @@
 import { createAppClient } from '../../_shared/server.ts';
+import { redactForAI } from '../../_shared/redact.ts';
 
 async function handler(req: Request) {
   try {
@@ -15,7 +16,7 @@ async function handler(req: Request) {
 
     // Privacy: only first names leave Australia for the AI provider; no emails, surnames or contact details.
     const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'Unknown';
-    const clientNames = Object.fromEntries(clients.map((c) => [c.id, firstName(c.full_name)]));
+    const clientNames = Object.fromEntries(clients.map((c) => [c.id, c.ai_opt_out === true ? 'A participant (AI opt-out)' : firstName(c.full_name)]));
     const workerNames = Object.fromEntries(workers.map((w) => [w.id, firstName(w.full_name)]));
 
     const roster = shifts.slice(0, 200).map((s) => ({
@@ -29,10 +30,11 @@ async function handler(req: Request) {
       clocked: !!(s.clock_in && s.clock_out),
     }));
 
-    const needs = clients.slice(0, 80).map((c) => ({
+    // Leave out participants who asked that AI is not used with their information.
+    const needs = clients.filter((c) => c.ai_opt_out !== true).slice(0, 80).map((c) => ({
       name: firstName(c.full_name),
-      support_needs: c.support_needs,
-      preferences: c.preferences,
+      support_needs: redactForAI(c.support_needs, [c.full_name]),
+      preferences: redactForAI(c.preferences, [c.full_name]),
       funding: c.funding_type,
       status: c.status,
     }));

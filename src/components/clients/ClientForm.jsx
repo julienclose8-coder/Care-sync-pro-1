@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import ClientSettingOptions from "@/components/clients/ClientSettingOptions";
 import { settingDefaults, settingPayload } from "@/lib/supportSettings";
 
@@ -48,12 +49,14 @@ export default function ClientForm({ open, onOpenChange, initial, onSaved }) {
       if (!payload.date_of_birth) delete payload.date_of_birth;
       if (!payload.email) delete payload.email;
       Object.keys(payload).forEach((key) => payload[key] == null && delete payload[key]);
+      // Only send the AI choice once the database has the column (or it was changed here).
+      if (!("ai_opt_out" in (initial || {})) && !payload.ai_opt_out) delete payload.ai_opt_out;
       if (initial?.id) await api.entities.Client.update(initial.id, payload);
       else await api.entities.Client.create(payload);
       onOpenChange(false);
       onSaved();
     } catch (err) {
-      setError(err.message || "Unable to save the client.");
+      setError(/ai_opt_out/.test(err.message || "") ? "The AI choice needs a database update first (run app-sql/privacy_ai_safeguards.sql)." : err.message || "Unable to save the client.");
     } finally {
       setSaving(false);
     }
@@ -144,6 +147,10 @@ export default function ClientForm({ open, onOpenChange, initial, onSaved }) {
               <Label htmlFor="plan_instructions">Support plan</Label>
               <Textarea id="plan_instructions" rows={4} value={form.plan_instructions || ""} onChange={set("plan_instructions")} placeholder="How to support this person day to day: routines, communication, what helps and what to avoid." />
             </div>
+            <label className="flex items-start gap-2 rounded-lg border px-3 py-2 text-sm sm:col-span-2">
+              <Checkbox className="mt-0.5" checked={!!form.ai_opt_out} onCheckedChange={(v) => setForm((f) => ({ ...f, ai_opt_out: !!v }))} />
+              <span>Do not use the AI note assistant for this client<span className="block text-xs text-muted-foreground">Tick this if the participant or their nominee asked that AI is not used with their information. Workers will write notes themselves.</span></span>
+            </label>
           </div>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <DialogFooter>

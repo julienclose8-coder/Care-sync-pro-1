@@ -1,4 +1,5 @@
 import { createAppClient } from '../../_shared/server.ts';
+import { firstNameOnly, redactForAI } from '../../_shared/redact.ts';
 
 const CATEGORIES = ['general', 'support', 'progress', 'medication', 'observation', 'behavioural', 'moods', 'locked_concern'];
 
@@ -66,16 +67,18 @@ ${hasChecklists ? `2. Then go through each support activity's checklist. For eac
 Only set "complete" to true once every [ ] item has an answer and the prerequisites are covered.`;
 }
 
-function buildContext(client, shift, category, subtype) {
+function buildContext(client, shift, category, subtype, names) {
   const lines = [];
   if (client) {
-    // Privacy: only the client's first name is sent to the AI provider.
-    lines.push(`Client: ${String(client.full_name || '').trim().split(/\s+/)[0] || 'the client'}`);
-    if (client.disability_info) lines.push(`Disability/care context: ${client.disability_info}`);
-    if (category === 'medication' && client.medication_info) lines.push(`Medication administration guidelines: ${client.medication_info}`);
-    if (client.support_needs) lines.push(`Support needs: ${client.support_needs}`);
-    if (client.plan_instructions) lines.push(`Support plan instructions: ${client.plan_instructions}`);
-    if (client.preferences) lines.push(`Preferences: ${client.preferences}`);
+    // Privacy: only the client's first name is sent to the AI provider, and free text
+    // from their file has contact details, ID numbers and surnames removed.
+    const clean = (text) => redactForAI(text, names);
+    lines.push(`Client: ${firstNameOnly(client.full_name)}`);
+    if (client.disability_info) lines.push(`Disability/care context: ${clean(client.disability_info)}`);
+    if (category === 'medication' && client.medication_info) lines.push(`Medication administration guidelines: ${clean(client.medication_info)}`);
+    if (client.support_needs) lines.push(`Support needs: ${clean(client.support_needs)}`);
+    if (client.plan_instructions) lines.push(`Support plan instructions: ${clean(client.plan_instructions)}`);
+    if (client.preferences) lines.push(`Preferences: ${clean(client.preferences)}`);
   }
   if (shift) {
     lines.push(`Shift: ${shift.date || ''} ${shift.start_time || ''} to ${shift.end_time || ''}, ${shift.service_type || 'Support'}`);
@@ -102,6 +105,8 @@ async function handler(req: Request) {
     const service = app.asServiceRole.entities;
     const client = await app.entities.Client.get(client_id).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
     if (!client) return Response.json({ error: 'Client not found.' }, { status: 404 });
+    // The participant (or their nominee) can ask that AI is not used with their information.
+    if (client.ai_opt_out === true) return Response.json({ error: 'This participant has asked that the AI assistant is not used for their notes. Please write the note yourself.' }, { status: 403 });
     if (!admin) {
       const [shifts, team] = await Promise.all([
         service.Shift.filter({ client_id, worker_id: user.id }, '-date', 1),
@@ -115,12 +120,14 @@ async function handler(req: Request) {
       if (!shift || shift.client_id !== client_id || (!admin && shift.worker_id !== user.id)) return Response.json({ error: 'This support is not assigned to you for this client.' }, { status: 403 });
     }
 
+    // Names to strip from anything sent to the AI: the client's and the worker's full names.
+    const names = [client.full_name, user.full_name].filter(Boolean);
     const history = Array.isArray(messages)
-      ? messages.filter((m) => m && typeof m.text === 'string' && ['assistant', 'user'].includes(m.role)).slice(-80).map((m) => ({ role: m.role, text: m.text.slice(0, 4000) }))
+      ? messages.filter((m) => m && typeof m.text === 'string' && ['assistant', 'user'].includes(m.role)).slice(-80).map((m) => ({ role: m.role, text: redactForAI(m.text.slice(0, 4000), names) }))
       : [];
     const extras = await loadShiftExtras(service, client, shift);
     const walkthrough = shift && WALKTHROUGH.includes(category);
-    const contextBlock = [buildContext(client, shift, category, behavioural_subtype), extrasContext(extras)].filter(Boolean).join('\n');
+    const contextBlock = [buildContext(client, shift, category, behavioural_subtype, names), redactForAI(extrasContext(extras), names)].filter(Boolean).join('\n');
     const guide = (CATEGORY_GUIDE[category] || CATEGORY_GUIDE.general) + (walkthrough ? walkthroughGuide(extras) : '');
     const role = user.role === 'admin' ? 'a manager' : 'a support worker';
 

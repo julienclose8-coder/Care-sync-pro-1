@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Sparkles, Send, RotateCcw, FileText, Lock } from 'lucide-react';
+import { Loader2, Sparkles, Send, RotateCcw, FileText, Lock, ShieldCheck } from 'lucide-react';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { NOTE_CATEGORIES, BEHAVIOURAL_SUBTYPES, categoryLabel } from '@/components/notes/noteCategories';
 import MobileSelect from '@/components/mobile/MobileSelect';
@@ -26,13 +27,14 @@ export default function AiNoteAssistantDialog({ open, onOpenChange, client, clie
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [updates, setUpdates] = useState([]);
+  const [checked, setChecked] = useState(false);
   const { user } = useAuth();
   const scrollRef = useRef(null);
 
   useEffect(() => {
     if (open) {
       setCategory('support'); setSubtype('positive'); setPhase('setup');
-      setMessages([]); setInput(''); setDraft(''); setEvidence(''); setWorkerNote(''); setError(''); setUpdates([]);
+      setMessages([]); setInput(''); setDraft(''); setEvidence(''); setWorkerNote(''); setError(''); setUpdates([]); setChecked(false);
     }
   }, [open]);
 
@@ -47,7 +49,7 @@ export default function AiNoteAssistantDialog({ open, onOpenChange, client, clie
       });
       setDraft(res.data.content || ''); setEvidence(res.data.evidence_note || ''); setWorkerNote(res.data.worker_note || '');
       setUpdates(Array.isArray(res.data.checklist_updates) ? res.data.checklist_updates : []);
-      setPhase('review');
+      setChecked(false); setPhase('review');
     } catch (err) {
       setError(err.response?.data?.error || 'Unable to generate the note.');
     } finally { setLoading(false); }
@@ -82,13 +84,13 @@ export default function AiNoteAssistantDialog({ open, onOpenChange, client, clie
   };
 
   const save = async () => {
-    if (!draft.trim()) return;
+    if (!draft.trim() || !checked) return;
     setSaving(true); setError('');
     try {
       await api.functions.invoke('careNotes', {
         action: 'save', client_id: client?.id, shift_id: shift?.id || '',
         note_category: category, behavioural_subtype: category === 'behavioural' ? subtype : '',
-        content: draft.trim(), ...(category !== 'locked_concern' ? { evidence_note: evidence.trim(), worker_note: workerNote.trim() } : {}), status: 'draft',
+        content: draft.trim(), ai_assisted: true, ...(category !== 'locked_concern' ? { evidence_note: evidence.trim(), worker_note: workerNote.trim() } : {}), status: 'draft',
       });
       let ticked = 0;
       try { ticked = await applyChecklistUpdates(api, shift, updates, user); }
@@ -123,6 +125,10 @@ export default function AiNoteAssistantDialog({ open, onOpenChange, client, clie
             <div className="space-y-2"><Label>Behaviour type</Label><MobileSelect value={subtype} onValueChange={setSubtype} options={BEHAVIOURAL_SUBTYPES.map(([value, label]) => ({ value, label }))} /></div>
           )}
           {category === 'locked_concern' && <div className="flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700"><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />Locked notes of concern are private. Only you can see them.</div>}
+          <div className="flex items-start gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+            <span>Your answers go to an AI service outside Australia to draft the note. Use the client's first name only. Do not type surnames, addresses, phone numbers, Medicare or NDIS numbers. The app removes these if you do. You are responsible for checking the note before it is saved (Policy 54).</span>
+          </div>
           <Button onClick={start} disabled={loading}><Sparkles className="mr-1 h-4 w-4" />Start</Button>
         </div>
       )}
@@ -173,10 +179,14 @@ export default function AiNoteAssistantDialog({ open, onOpenChange, client, clie
               {updates.map((u, i) => <p key={i} className={u.done ? '' : 'text-muted-foreground'}>{u.done ? '✓' : '✗'} {u.item}{!u.done && u.reason ? ` (${u.reason})` : ''}</p>)}
             </div>
           )}
+          <label className="flex items-start gap-2 rounded-lg border px-3 py-2 text-sm">
+            <Checkbox className="mt-0.5" checked={checked} onCheckedChange={(v) => setChecked(!!v)} />
+            <span>I have read this draft. It is accurate, it only says what happened, and I have fixed anything the AI got wrong.</span>
+          </label>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex items-center justify-between gap-2">
             <Button variant="outline" onClick={restart} disabled={saving}><RotateCcw className="mr-1 h-4 w-4" />Start over</Button>
-            <Button onClick={save} disabled={saving || !draft.trim()}>{saving ? 'Saving…' : 'Save as draft'}</Button>
+            <Button onClick={save} disabled={saving || !draft.trim() || !checked}>{saving ? 'Saving…' : 'Save as draft'}</Button>
           </div>
         </div>
       )}
