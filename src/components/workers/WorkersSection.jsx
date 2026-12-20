@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Phone, Clock, Plus } from "lucide-react";
+import { Phone, Clock, Plus, UserCog } from "lucide-react";
+import SectionBanner from "@/components/SectionBanner";
 import { Button } from "@/components/ui/button";
 import { availabilitySummary, shiftHours, todayStr } from "@/lib/format";
 import { TRAININGS } from "@/lib/trainings";
@@ -17,15 +18,14 @@ export default function WorkersSection({ data, onChanged }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-2xl md:text-3xl font-extrabold tracking-tight">Workers</h1>
-          <p className="text-muted-foreground mt-1">
-            {supportWorkers.length} support worker{supportWorkers.length === 1 ? "" : "s"} on the team
-          </p>
-        </div>
-        <Button onClick={() => { setEditing(null); setFormOpen(true); }}><Plus className="h-4 w-4" />Add worker</Button>
-      </div>
+      <SectionBanner
+        tone="worker"
+        icon={UserCog}
+        title="Workers"
+        subtitle={`${supportWorkers.length} support worker${supportWorkers.length === 1 ? "" : "s"} on the team`}
+      >
+        <Button className="bg-blue-600 text-white hover:bg-blue-500" onClick={() => { setEditing(null); setFormOpen(true); }}><Plus className="h-4 w-4" />Add worker</Button>
+      </SectionBanner>
 
       {supportWorkers.length === 0 ? (
         <div className="border border-dashed rounded-xl py-14 text-center text-muted-foreground max-w-lg">

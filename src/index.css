@@ -84,6 +84,32 @@
 
 
 
+/* Page colour themes. Set on <html data-theme="..."> by usePageTheme so pop-ups
+   (which render outside the page) pick up the same colour. Black stays the
+   strong colour for headers; each theme swaps the main accent. */
+@layer base {
+  [data-theme="roster"] {
+    --primary: 142 72% 29%;
+    --primary-foreground: 0 0% 100%;
+    --ring: 142 72% 29%;
+  }
+  [data-theme="worker"] {
+    --primary: 221 83% 48%;
+    --primary-foreground: 0 0% 100%;
+    --ring: 221 83% 48%;
+  }
+  .dark[data-theme="roster"] {
+    --primary: 142 60% 50%;
+    --primary-foreground: 142 70% 8%;
+    --ring: 142 60% 50%;
+  }
+  .dark[data-theme="worker"] {
+    --primary: 217 91% 65%;
+    --primary-foreground: 222 60% 10%;
+    --ring: 217 91% 65%;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

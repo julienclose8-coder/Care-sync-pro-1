@@ -22,7 +22,7 @@ export default function WorkerProfileTab({ user, upcomingCount, hoursDone, onEdi
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <div className="w-14 h-14 rounded-2xl bg-teal-500 flex items-center justify-center text-white"><UserRound className="w-7 h-7" /></div>
+        <div className="w-14 h-14 rounded-2xl bg-blue-500 flex items-center justify-center text-white"><UserRound className="w-7 h-7" /></div>
         <div className="min-w-0">
           <h1 className="font-heading text-xl font-bold truncate">{user.full_name || user.email}</h1>
           <p className="text-sm text-muted-foreground truncate">{user.email}</p>

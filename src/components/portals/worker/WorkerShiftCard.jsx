@@ -26,7 +26,7 @@ export default function WorkerShiftCard({ shift: s, client, note, now, hero = fa
       <LogOut className="w-5 h-5 mr-1" /> Clock off
     </Button>
   ) : (
-    <Button size={hero ? 'lg' : 'sm'} variant={hero && !ready ? 'outline' : 'default'} className={hero ? `w-full h-14 text-base ${ready ? 'bg-teal-600 hover:bg-teal-700' : ''}` : ''} disabled={clockBusy || s.date !== today} title={s.date !== today ? 'Clock-on opens on the support day' : undefined} onClick={() => onClock(s, 'in')}>
+    <Button size={hero ? 'lg' : 'sm'} variant={hero && !ready ? 'outline' : 'default'} className={hero ? `w-full h-14 text-base ${ready ? 'bg-blue-600 hover:bg-blue-700' : ''}` : ''} disabled={clockBusy || s.date !== today} title={s.date !== today ? 'Clock-on opens on the support day' : undefined} onClick={() => onClock(s, 'in')}>
       <LogIn className="w-5 h-5 mr-1" /> Clock on
     </Button>
   );
@@ -52,8 +52,8 @@ export default function WorkerShiftCard({ shift: s, client, note, now, hero = fa
 
   if (hero) {
     return (
-      <Card data-hero-shift={s.id} className={`overflow-hidden border-2 shadow-md ${live ? 'border-slate-900' : ready ? 'border-teal-500' : 'border-slate-300'}`}>
-        <div className={`px-4 py-2 text-xs font-bold uppercase tracking-wide text-white ${live ? 'bg-slate-900' : ready ? 'bg-teal-600' : 'bg-slate-500'}`}>{heading}</div>
+      <Card data-hero-shift={s.id} className={`overflow-hidden border-2 shadow-md ${live ? 'border-slate-900' : ready ? 'border-blue-500' : 'border-slate-300'}`}>
+        <div className={`px-4 py-2 text-xs font-bold uppercase tracking-wide text-white ${live ? 'bg-slate-900' : ready ? 'bg-blue-600' : 'bg-slate-500'}`}>{heading}</div>
         <CardContent className="p-4 space-y-4">
           <div>
             <p className="font-heading text-2xl font-extrabold leading-tight">{clientName}</p>
@@ -65,7 +65,7 @@ export default function WorkerShiftCard({ shift: s, client, note, now, hero = fa
               <p className="font-heading text-xl font-bold">{formatTime(s.start_time)} – {formatTime(s.end_time)}</p>
             </div>
             {live ? (
-              <Badge className="bg-teal-100 text-teal-800 border-0">On shift since {formatTime(s.clock_in)}</Badge>
+              <Badge className="bg-blue-100 text-blue-800 border-0">On shift since {formatTime(s.clock_in)}</Badge>
             ) : s.date >= today && (
               <Badge variant="outline">Starts {startsIn(s, now)}</Badge>
             )}

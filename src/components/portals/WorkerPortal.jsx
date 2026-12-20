@@ -12,6 +12,7 @@ import NoteDialog from "@/components/notes/CareNoteDialog";
 import ProfileDialog from "@/components/workers/ProfileDialog";
 import LeaveRequestDialog from '@/components/leave/LeaveRequestDialog';
 import { usePageRefresh } from '@/hooks/usePullToRefresh';
+import usePageTheme from '@/hooks/usePageTheme';
 import PullToRefresh from '@/components/mobile/PullToRefresh';
 import CallInSickDialog from '@/components/portals/CallInSickDialog';
 import AiNoteAssistantDialog from '@/components/notes/AiNoteAssistantDialog';
@@ -70,6 +71,7 @@ export default function WorkerPortal({ user }) {
   };
 
   usePageRefresh(load);
+  usePageTheme('worker');
 
   useEffect(() => {
     load().catch(() => setShifts([]));
@@ -142,9 +144,9 @@ export default function WorkerPortal({ user }) {
 
   return (
     <div className="min-h-screen bg-slate-100/70">
-      <header className="safe-area-top bg-slate-900 text-white">
+      <header className="safe-area-top bg-zinc-950 text-white">
         <div className="max-w-4xl mx-auto px-4 md:px-8 py-4 flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-teal-500 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-blue-500 flex items-center justify-center shrink-0">
             <HeartHandshake className="w-5 h-5 text-white" />
           </div>
           <div className="min-w-0 flex-1">
@@ -153,6 +155,7 @@ export default function WorkerPortal({ user }) {
           </div>
           <Button size="sm" variant="destructive" className="shrink-0 rounded-full px-4 font-bold" onClick={() => setHelpOpen(true)}><Siren className="w-4 h-4" /> Help</Button>
         </div>
+        <div className="h-1 bg-gradient-to-r from-blue-600 via-blue-500 to-sky-400" aria-hidden="true" />
       </header>
 
       <WorkerBottomNav tab={tab} onChange={setTab} badges={{ notes: needsNote.length }} />

@@ -27,6 +27,7 @@ import BottomTabBar from '@/components/BottomTabBar';
 import HelpRequestAlerts from '@/components/help/HelpRequestAlerts';
 import MyStaffSection from '@/components/admin/MyStaffSection';
 import PushNotificationsCard from '@/components/help/PushNotificationsCard';
+import usePageTheme from '@/hooks/usePageTheme';
 
 const NAV = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -50,11 +51,19 @@ const NAV = [
   { id: "settings", label: "Setup", icon: Settings2 },
 ];
 
+// Sections that open their own page instead of a tab in this shell.
+const PAGE_SECTIONS = ['storage', 'incidents', 'complaints', 'staff-access', 'organisation', 'settings', 'centres'];
+
+// Rostering pages are green, worker pages are blue; everything else keeps the default teal.
+const SECTION_THEME = { roster: 'roster', recommendations: 'roster', workers: 'worker', 'my-staff': 'worker' };
+
 export default function AdminShell({ user }) {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [tabRootVersion, setTabRootVersion] = useState(0);
   const { section, setSection } = useAdminTabHistory(NAV, !!data);
+  usePageTheme(SECTION_THEME[section] || null);
+  const openSection = (id) => (PAGE_SECTIONS.includes(id) ? navigate(`/${id}`) : setSection(id));
 
   const loadData = async () => {
     const [clients, shifts, invoices, users, workerProfiles, requests, payments, team, goals] = await Promise.all([
@@ -94,7 +103,7 @@ export default function AdminShell({ user }) {
           {NAV.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
-              onClick={() => ['storage', 'incidents', 'complaints', 'staff-access', 'organisation', 'settings', 'centres'].includes(id) ? navigate(`/${id}`) : setSection(id)}
+              onClick={() => openSection(id)}
               className={cn(
                 "w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                 section === id
@@ -129,7 +138,7 @@ export default function AdminShell({ user }) {
             </div>
             <p className="font-heading font-extrabold">Support Hub</p>
             <DeleteAccountButton className="ml-auto px-2 text-xs text-destructive" />
-            <button onClick={() => api.auth.logout()} className="ml-auto text-muted-foreground">
+            <button onClick={() => api.auth.logout()} aria-label="Sign out" className="text-muted-foreground">
               <LogOut className="w-4 h-4" />
             </button>
           </div>
@@ -137,7 +146,7 @@ export default function AdminShell({ user }) {
             {NAV.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
-                onClick={() => ['storage', 'incidents', 'complaints', 'staff-access', 'organisation', 'settings', 'centres'].includes(id) ? navigate(`/${id}`) : setSection(id)}
+                onClick={() => openSection(id)}
                 className={cn(
                   "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
                   section === id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
@@ -174,7 +183,7 @@ export default function AdminShell({ user }) {
           )}
         </main>
       </div>
-      <BottomTabBar section={section} items={NAV} onReselect={() => setTabRootVersion(version => version + 1)} onNavigate={id => ['storage', 'incidents', 'complaints', 'staff-access', 'organisation', 'settings', 'centres'].includes(id) ? navigate(`/${id}`) : setSection(id)} />
+      <BottomTabBar section={section} items={NAV} onReselect={() => setTabRootVersion(version => version + 1)} onNavigate={openSection} />
     </div>
   );
 }
