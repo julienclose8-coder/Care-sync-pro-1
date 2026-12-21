@@ -53,7 +53,7 @@ export default function WorkerOnShift({ shift: s, client, note, now, clockBusy, 
       <Card className="overflow-hidden border-2 border-slate-900 shadow-md">
         <div className="bg-slate-900 px-4 py-3 text-white flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wide text-teal-300">You're on shift</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-blue-300">You're on shift</p>
             <p className="font-heading text-2xl font-extrabold truncate">{clientName}</p>
           </div>
           <div className="text-right shrink-0">
@@ -68,7 +68,7 @@ export default function WorkerOnShift({ shift: s, client, note, now, clockBusy, 
         </CardContent>
       </Card>
 
-      <Block icon={ClipboardList} title="This shift" tone="border-teal-300 bg-teal-50/60">
+      <Block icon={ClipboardList} title="This shift" tone="border-blue-300 bg-blue-50/60">
         {s.notes?.trim() || 'No special requirements for this shift.'}
       </Block>
 

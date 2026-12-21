@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ShiftForm from "./ShiftForm";
+import SectionBanner from "@/components/SectionBanner";
 import { formatDate, formatTime, shiftHours, todayStr } from "@/lib/format";
 import PullToRefresh from '@/components/mobile/PullToRefresh';
 import useAdminViewState from '@/hooks/useAdminViewState';
@@ -81,35 +82,37 @@ export default function RosterSection({ data, onChanged }) {
 
   return (
     <PullToRefresh onRefresh={onChanged} className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-2xl md:text-3xl font-extrabold tracking-tight">Roster</h1>
-          <p className="text-muted-foreground mt-1">{shifts.length} shifts on the books</p>
-        </div>
-        <div className="flex flex-wrap gap-2 items-center">
-          <div className="inline-flex rounded-lg border bg-muted/50 p-0.5">
-            <Button size="sm" variant={view === "calendar" ? "default" : "ghost"} className="h-8" onClick={() => setView("calendar")}>
-              <CalendarDays className="w-4 h-4 mr-1" /> Calendar
-            </Button>
-            <Button size="sm" variant={view === "list" ? "default" : "ghost"} className="h-8" onClick={() => setView("list")}>
-              <List className="w-4 h-4 mr-1" /> List
-            </Button>
-          </div>
-          <Select value={filter} onValueChange={setFilter}>
-            <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {["all", "scheduled", "completed", "cancelled"].map((f) => (
+      <SectionBanner
+        tone="roster"
+        icon={CalendarDays}
+        title="Roster"
+        subtitle={<>
+          {shifts.length} shifts on the books
+          {unassignedCount > 0 && <span className="ml-2 rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-zinc-950">{unassignedCount} need a worker</span>}
+        </>}
+      >
+            <div className="inline-flex rounded-lg bg-white/10 p-0.5">
+              <Button size="sm" variant="ghost" className={`h-8 ${view === "calendar" ? "bg-green-600 text-white hover:bg-green-600 hover:text-white" : "text-zinc-200 hover:bg-white/10 hover:text-white"}`} onClick={() => setView("calendar")}>
+                <CalendarDays className="w-4 h-4 mr-1" /> Calendar
+              </Button>
+              <Button size="sm" variant="ghost" className={`h-8 ${view === "list" ? "bg-green-600 text-white hover:bg-green-600 hover:text-white" : "text-zinc-200 hover:bg-white/10 hover:text-white"}`} onClick={() => setView("list")}>
+                <List className="w-4 h-4 mr-1" /> List
+              </Button>
+            </div>
+            <Select value={filter} onValueChange={setFilter}>
+              <SelectTrigger className="w-36 border-white/20 bg-white/10 text-white"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {["all", "scheduled", "completed", "cancelled"].map((f) => (
                 <SelectItem key={f} value={f}>
                   {f === "all" ? "All shifts" : f}
                 </SelectItem>
               ))}
-            </SelectContent>
-          </Select>
-          <Button onClick={() => { setEditing(null); setFormOpen(true); }}>
-            <Plus className="w-4 h-4 mr-1.5" /> Add shift
-          </Button>
-        </div>
-      </div>
+              </SelectContent>
+            </Select>
+            <Button className="bg-green-600 text-white hover:bg-green-500" onClick={() => { setEditing(null); setFormOpen(true); }}>
+              <Plus className="w-4 h-4 mr-1.5" /> Add shift
+            </Button>
+      </SectionBanner>
 
       {unassignedCount > 0 && (
         <div role="alert" className="flex items-center gap-3 rounded-xl border border-destructive bg-destructive/10 px-4 py-3 text-destructive">
@@ -131,7 +134,7 @@ export default function RosterSection({ data, onChanged }) {
         )}
       </details>
 
-      <div className="rounded-2xl border bg-gradient-to-br from-teal-50 to-card p-4 shadow-sm">
+      <div className="rounded-2xl border bg-gradient-to-br from-green-50 to-card border-green-200 p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-primary" />

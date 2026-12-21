@@ -16,7 +16,7 @@ export default function WorkerNotesTab({ needsNote, notes, shiftMap, clientMap, 
         <p className="text-sm text-muted-foreground mb-4">Write a note for every shift before you finish for the day.</p>
         <h2 className="font-heading font-bold text-lg mb-3">Shifts needing a note</h2>
         {needsNote.length === 0 ? (
-          <p className="flex items-center justify-center gap-2 border border-dashed rounded-xl py-8 text-sm text-muted-foreground"><CheckCircle2 className="w-4 h-4 text-teal-600" /> All caught up.</p>
+          <p className="flex items-center justify-center gap-2 border border-dashed rounded-xl py-8 text-sm text-muted-foreground"><CheckCircle2 className="w-4 h-4 text-blue-600" /> All caught up.</p>
         ) : (
           <div className="space-y-2">
             {needsNote.map((s) => (

@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { AlarmClock, BellRing, CheckCircle2, Clock, Loader2, Mail, MessageCircle, Phone, UserCheck, UserX } from 'lucide-react';
+import { AlarmClock, BellRing, CheckCircle2, Clock, HeartPulse, Loader2, Mail, MessageCircle, Phone, UserCheck, UserX } from 'lucide-react';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { formatTime } from '@/lib/format';
 import { formatMinutes, minutesPastEnd, minutesUntilStart, sydneyNow } from '@/lib/shiftTiming';
 import HelpRequestAlerts from '@/components/help/HelpRequestAlerts';
+import SectionBanner from '@/components/SectionBanner';
 
 const ALERTS = {
   start_15: { label: 'Start reminder sent', icon: AlarmClock },
@@ -29,7 +30,7 @@ function Timeline({ alerts }) {
         const reply = a.kind === 'checkin_reply';
         const alarm = a.kind === 'manager_30' || a.kind === 'manager_email_35';
         return (
-          <li key={a.kind} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${reply ? 'border-teal-300 bg-teal-50 text-teal-900' : alarm ? 'border-red-300 bg-red-50 text-red-800' : 'bg-muted text-muted-foreground'}`}>
+          <li key={a.kind} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${reply ? 'border-blue-300 bg-blue-50 text-blue-900' : alarm ? 'border-red-300 bg-red-50 text-red-800' : 'bg-muted text-muted-foreground'}`}>
             <Icon className="h-3 w-3" /> {reply ? `"${a.answer || 'Checked in'}"` : label} · {at(a.created_date)}
           </li>
         );
@@ -103,10 +104,7 @@ export default function MyStaffSection() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="font-heading text-2xl md:text-3xl font-extrabold tracking-tight">My staff</h1>
-        <p className="text-muted-foreground mt-1">Support workers on shift today, help requests, and every reminder and check-in. Updates live.</p>
-      </div>
+      <SectionBanner tone="worker" icon={HeartPulse} title="My staff" subtitle="Support workers on shift today, help requests, and every reminder and check-in. Updates live." />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[['On shift', live.length, UserCheck], ['Running over', overdue.length, BellRing], ['Not clocked on', late.length, UserX], ['Starting soon', soon.length, AlarmClock]].map(([label, value, Icon]) => (
@@ -129,7 +127,7 @@ export default function MyStaffSection() {
       ))}
 
       {section('On shift now', onShift, (s) => (
-        <StaffCard key={s.id} {...props(s)} tone="border-teal-300" status={<Badge className="bg-teal-600 text-white border-0">{formatMinutes(-minutesPastEnd(s, now))} left</Badge>}>
+        <StaffCard key={s.id} {...props(s)} tone="border-blue-300" status={<Badge className="bg-blue-600 text-white border-0">{formatMinutes(-minutesPastEnd(s, now))} left</Badge>}>
           <p className="text-sm">Clocked on at {formatTime(s.clock_in)}.</p>
         </StaffCard>
       ), 'Nobody is on shift right now.')}
