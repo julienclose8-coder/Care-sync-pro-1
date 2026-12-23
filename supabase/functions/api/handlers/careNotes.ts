@@ -62,6 +62,8 @@ async function handler(req: Request) {
     if ((evidence && evidence.length > 10000) || (workerNote && workerNote.length > 10000)) return fail('Each part of the note can be up to 10,000 characters.');
     if (evidence !== null) payload.evidence_note = evidence;
     if (workerNote !== null) payload.worker_note = workerNote;
+    // Notes drafted with the AI assistant are marked so they can be found and audited.
+    if (!existing && body.ai_assisted === true) payload.ai_assisted = true;
     // Links to other notes about the same participant (for example another worker's
     // note about the same personal care). Only sent by the app when links are used.
     if (Array.isArray(body.linked_note_ids)) {
@@ -75,13 +77,22 @@ async function handler(req: Request) {
     }
     const write = (values) => (existing ? service.CareNote.update(existing.id, values) : service.CareNote.create({ ...values, client_id: clientId, shift_id: shiftId, author_id: user.id, author_name: user.full_name || user.email }));
     let note;
+    const missing = (error, columns) => new RegExp(columns).test(error?.message || '');
+    const marker = '(Drafted with the AI note assistant and checked by the author.)';
     try { note = await write(payload); }
     catch (error) {
-      // Database not updated with the three-part columns yet: keep every part in the note text.
-      if (!/evidence_note|worker_note/.test(error?.message || '')) throw error;
-      const { evidence_note, worker_note, ...older } = payload;
-      older.content = [content, evidence_note && `Evidence of support: ${evidence_note}`, worker_note && `Support worker note: ${worker_note}`].filter(Boolean).join('\n\n');
-      note = await write(older);
+      // Database not updated with the newer columns yet. First drop only the AI marker
+      // column, then, if the three-part columns are missing too, keep every part in the note text.
+      if (!missing(error, 'evidence_note|worker_note|ai_assisted')) throw error;
+      const { ai_assisted, ...rest } = payload;
+      if (ai_assisted) rest.content = `${content}\n\n${marker}`;
+      try { note = await write(rest); }
+      catch (retryError) {
+        if (!missing(retryError, 'evidence_note|worker_note')) throw retryError;
+        const { evidence_note, worker_note, ...older } = rest;
+        older.content = [content, evidence_note && `Evidence of support: ${evidence_note}`, worker_note && `Support worker note: ${worker_note}`, ai_assisted && marker].filter(Boolean).join('\n\n');
+        note = await write(older);
+      }
     }
     return Response.json({ note });
   } catch (error) {
